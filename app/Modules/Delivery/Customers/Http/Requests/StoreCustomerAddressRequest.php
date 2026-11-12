@@ -12,12 +12,9 @@ class StoreCustomerAddressRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $tenantId = $this->user()?->tenant_id;
-        $districtExists = Rule::exists('districts', 'id')->where('is_active', true);
-
-        if ($tenantId !== null) {
-            $districtExists->where('tenant_id', $tenantId);
-        }
+        $districtExists = Rule::exists('districts', 'id')
+            ->where('is_active', true)
+            ->where('tenant_id', $this->resolvedTenantId());
 
         return [
             'district_id' => ['required', 'integer', $districtExists],

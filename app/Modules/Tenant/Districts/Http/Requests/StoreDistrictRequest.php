@@ -12,16 +12,11 @@ class StoreDistrictRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $tenantId = $this->user()?->tenant_id;
+        $tenantId = $this->resolvedTenantId();
         $branchId = $this->input('branch_id') ?? $this->user()?->branch_id;
 
-        $branchExists = Rule::exists('branches', 'id');
-        $uniqueName = Rule::unique('districts', 'name');
-
-        if ($tenantId !== null) {
-            $branchExists->where('tenant_id', $tenantId);
-            $uniqueName->where('tenant_id', $tenantId);
-        }
+        $branchExists = Rule::exists('branches', 'id')->where('tenant_id', $tenantId);
+        $uniqueName = $this->uniqueForTenant('districts', 'name');
 
         if ($branchId !== null) {
             $uniqueName->where('branch_id', $branchId);

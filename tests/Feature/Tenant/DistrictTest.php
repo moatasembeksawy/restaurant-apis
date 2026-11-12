@@ -125,6 +125,35 @@ it('rejects duplicate district names for the same branch', function (): void {
         ->assertUnprocessable();
 });
 
+it('lets another tenant reuse a district name', function (): void {
+    District::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'name' => 'الدقي',
+    ]);
+
+    $otherTenant = Tenant::factory()->create(['plan' => 'growth', 'status' => 'active']);
+    $otherBranch = Branch::factory()->create(['tenant_id' => $otherTenant->id]);
+    $otherOwner = User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+
+    app()->instance('tenant', $otherTenant);
+
+    $this->withToken($otherOwner->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/settings/districts', [
+            'branch_id' => $otherBranch->id,
+            'name' => 'الدقي',
+            'delivery_fee' => 20,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.tenant_id', $otherTenant->id)
+        ->assertJsonPath('data.name', 'الدقي');
+});
+
 it('allows the same district name with different fees on another branch', function (): void {
     $otherBranch = Branch::factory()->create([
         'tenant_id' => $this->tenant->id,

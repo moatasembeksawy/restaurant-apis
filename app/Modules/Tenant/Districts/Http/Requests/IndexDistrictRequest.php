@@ -12,12 +12,7 @@ class IndexDistrictRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $tenantId = $this->user()?->tenant_id;
-        $branchExists = Rule::exists('branches', 'id');
-
-        if ($tenantId !== null) {
-            $branchExists->where('tenant_id', $tenantId);
-        }
+        $branchExists = Rule::exists('branches', 'id')->where('tenant_id', $this->resolvedTenantId());
 
         return [
             'branch_id' => ['nullable', 'integer', $branchExists],

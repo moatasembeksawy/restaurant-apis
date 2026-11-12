@@ -178,3 +178,60 @@ it('approves non cash expenses without affecting a shift drawer', function (): v
         ->assertJsonPath('data.by_category.0.category_name', 'Subscriptions')
         ->assertJsonPath('data.by_payment_method.card.total', 80);
 });
+
+it('lets each tenant create the same expense category name and code', function (): void {
+    Sanctum::actingAs($this->manager, ['*'], 'sanctum');
+
+    $this->postJson('/api/v1/expense-categories', [
+        'name' => 'Utilities',
+        'code' => 'utilities',
+    ])->assertCreated();
+
+    $otherTenant = Tenant::factory()->create(['plan' => 'pro', 'status' => 'active']);
+    $otherBranch = Branch::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'is_default' => true,
+    ]);
+    $otherManager = User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'role' => 'manager',
+        'is_active' => true,
+    ]);
+
+    app()->instance('tenant', $otherTenant);
+    Sanctum::actingAs($otherManager, ['*'], 'sanctum');
+
+    $createdId = $this->postJson('/api/v1/expense-categories', [
+        'name' => 'Utilities',
+        'code' => 'utilities',
+    ])->assertCreated()
+        ->assertJsonPath('data.tenant_id', $otherTenant->id)
+        ->assertJsonPath('data.name', 'Utilities')
+        ->assertJsonPath('data.code', 'utilities')
+        ->json('data.id');
+
+    $rentId = $this->postJson('/api/v1/expense-categories', [
+        'name' => 'Rent',
+    ])->assertCreated()
+        ->assertJsonPath('data.tenant_id', $otherTenant->id)
+        ->assertJsonPath('data.code', null)
+        ->json('data.id');
+
+    $this->postJson('/api/v1/expense-categories', [
+        'name' => 'Utilities',
+        'code' => 'utilities',
+    ])->assertUnprocessable()
+        ->assertJsonPath('errors.0.field', 'name');
+
+    $this->patchJson("/api/v1/expense-categories/{$createdId}", [
+        'name' => 'Power',
+    ])->assertOk()
+        ->assertJsonPath('data.name', 'Power')
+        ->assertJsonPath('data.code', 'utilities');
+
+    $this->patchJson("/api/v1/expense-categories/{$rentId}", [
+        'code' => 'utilities',
+    ])->assertUnprocessable()
+        ->assertJsonPath('errors.0.field', 'code');
+});
