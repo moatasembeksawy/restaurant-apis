@@ -187,7 +187,7 @@ class EscPosBuilder
     {
         $this->reset()->alignCenter()->bold()->text('PURCHASE ORDER')->bold(false)
             ->text('PO #'.$purchaseOrder->id)
-            ->text($purchaseOrder->branch->name_ar)
+            ->text($purchaseOrder->inventory->name_ar ?? $purchaseOrder->inventory->name)
             ->separator()->alignLeft()
             ->text('Supplier: '.$purchaseOrder->supplier->name)
             ->text('Date: '.$purchaseOrder->created_at->format('Y-m-d H:i'))

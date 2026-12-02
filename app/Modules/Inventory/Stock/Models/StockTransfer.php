@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Stock\Models;
 
 use App\Models\User;
-use App\Modules\Tenant\Models\Branch;
+use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
 use App\Shared\Domain\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,8 +33,9 @@ class StockTransfer extends BaseModel
 
     protected $fillable = [
         'tenant_id',
-        'from_branch_id',
-        'to_branch_id',
+        'from_inventory_id',
+        'to_inventory_id',
+        'business_day_id',
         'user_id',
         'prepared_by_id',
         'sent_by_id',
@@ -59,14 +60,21 @@ class StockTransfer extends BaseModel
         ];
     }
 
-    public function fromBranch(): BelongsTo
+    /** @return BelongsTo<Inventory, $this> */
+    public function fromInventory(): BelongsTo
     {
-        return $this->belongsTo(Branch::class, 'from_branch_id');
+        return $this->belongsTo(Inventory::class, 'from_inventory_id');
     }
 
-    public function toBranch(): BelongsTo
+    /** @return BelongsTo<Inventory, $this> */
+    public function toInventory(): BelongsTo
     {
-        return $this->belongsTo(Branch::class, 'to_branch_id');
+        return $this->belongsTo(Inventory::class, 'to_inventory_id');
+    }
+
+    public function businessDay(): BelongsTo
+    {
+        return $this->belongsTo(BusinessDay::class);
     }
 
     public function user(): BelongsTo

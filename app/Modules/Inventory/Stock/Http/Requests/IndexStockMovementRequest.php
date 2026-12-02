@@ -17,6 +17,7 @@ class IndexStockMovementRequest extends ApiFormRequest
         return array_merge([
             'ingredient_id' => ['nullable', 'integer'],
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
             'type' => ['nullable', 'in:purchase,waste,sale,adjustment,refund,transfer_in,transfer_out'],
         ], $this->paginationRules());
     }

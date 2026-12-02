@@ -6,6 +6,7 @@ namespace App\Modules\Tenant\BusinessDays\Http\Controllers;
 
 use App\Modules\Inventory\Stock\Http\Resources\StockMovementResource;
 use App\Modules\Inventory\Stock\Http\Resources\StockTransferResource;
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Tenant\BusinessDays\Http\Requests\CloseBusinessDayRequest;
 use App\Modules\Tenant\BusinessDays\Http\Requests\IndexBusinessDayRequest;
 use App\Modules\Tenant\BusinessDays\Http\Requests\OpenBusinessDayRequest;
@@ -27,7 +28,10 @@ use InvalidArgumentException;
  */
 class BusinessDayController extends Controller
 {
-    public function __construct(private readonly BusinessDayService $days) {}
+    public function __construct(
+        private readonly BusinessDayService $days,
+        private readonly InventoryService $inventories,
+    ) {}
 
     public function index(IndexBusinessDayRequest $request): JsonResponse
     {
@@ -151,7 +155,10 @@ class BusinessDayController extends Controller
             $transfer = $this->days->returnStock(
                 day: $businessDay,
                 user: $request->user(),
-                toBranchId: isset($validated['to_branch_id']) ? (int) $validated['to_branch_id'] : null,
+                toInventoryId: $this->inventories->resolveId(
+                    $validated['to_inventory_id'] ?? null,
+                    $validated['to_branch_id'] ?? null,
+                ),
                 items: $validated['items'] ?? null,
                 returnRemaining: (bool) ($validated['return_remaining'] ?? false),
                 notes: $validated['notes'] ?? null,
@@ -160,7 +167,7 @@ class BusinessDayController extends Controller
             return ApiResponse::error($e->getMessage(), 'STOCK_RETURN_FAILED', 422);
         }
 
-        return ApiResponse::created(new StockTransferResource($transfer), 'Stock return sent to main inventory.');
+        return ApiResponse::created(new StockTransferResource($transfer), 'Stock return sent.');
     }
 
     private function branchId(Request $request, mixed $requested = null): int

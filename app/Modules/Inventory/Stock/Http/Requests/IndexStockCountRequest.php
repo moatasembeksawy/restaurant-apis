@@ -16,6 +16,7 @@ class IndexStockCountRequest extends ApiFormRequest
     {
         return array_merge([
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'string', 'max:50'],
         ], $this->paginationRules());
     }

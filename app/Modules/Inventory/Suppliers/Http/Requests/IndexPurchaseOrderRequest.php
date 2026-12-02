@@ -16,6 +16,8 @@ class IndexPurchaseOrderRequest extends ApiFormRequest
     {
         return array_merge([
             'status' => ['nullable', 'string', 'max:50'],
+            'inventory_id' => ['nullable', 'integer'],
+            'branch_id' => ['nullable', 'integer'],
         ], $this->paginationRules());
     }
 }

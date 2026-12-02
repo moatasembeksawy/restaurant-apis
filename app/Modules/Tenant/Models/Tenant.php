@@ -95,6 +95,7 @@ class Tenant extends Model implements HasMedia
                 'max_orders_per_month' => PHP_INT_MAX,
                 'max_packages' => PHP_INT_MAX,
                 'max_active_offers' => PHP_INT_MAX,
+                'max_inventories' => PHP_INT_MAX,
             ],
             'pro' => [
                 'max_users' => 15,
@@ -102,6 +103,7 @@ class Tenant extends Model implements HasMedia
                 'max_orders_per_month' => 10000,
                 'max_packages' => 100,
                 'max_active_offers' => 20,
+                'max_inventories' => 3,
             ],
             'growth' => [
                 'max_users' => 5,
@@ -109,6 +111,7 @@ class Tenant extends Model implements HasMedia
                 'max_orders_per_month' => 2000,
                 'max_packages' => 30,
                 'max_active_offers' => 0,
+                'max_inventories' => 0,
             ],
             default => [ // starter
                 'max_users' => 2,
@@ -116,6 +119,7 @@ class Tenant extends Model implements HasMedia
                 'max_orders_per_month' => 500,
                 'max_packages' => 0,
                 'max_active_offers' => 0,
+                'max_inventories' => 0,
             ],
         };
 
@@ -127,6 +131,10 @@ class Tenant extends Model implements HasMedia
 
         if ($limits['max_active_offers'] === 0 && $this->hasFeature('offers')) {
             $limits['max_active_offers'] = 20;
+        }
+
+        if ($limits['max_inventories'] === 0 && $this->hasFeature('inventory')) {
+            $limits['max_inventories'] = 3;
         }
 
         return $limits;

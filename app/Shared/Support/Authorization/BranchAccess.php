@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Support\Authorization;
 
 use App\Models\User;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\StockTransfer;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\Tenant\Models\Branch;
@@ -56,17 +57,27 @@ final class BranchAccess
         }
 
         if ($model instanceof StockTransfer) {
-            $fromBranchId = (int) $model->from_branch_id;
-            $toBranchId = (int) $model->to_branch_id;
-
-            if (! self::canAccess($user, $fromBranchId) && ! self::canAccess($user, $toBranchId)) {
-                throw new BranchAccessDeniedException;
+            if (! InventoryAccess::canAccess($user, (int) $model->from_inventory_id)
+                && ! InventoryAccess::canAccess($user, (int) $model->to_inventory_id)) {
+                throw new InventoryAccessDeniedException;
             }
 
             return;
         }
 
+        if ($model instanceof Inventory) {
+            InventoryAccess::assertCanAccess($user, (int) $model->id);
+
+            return;
+        }
+
         $attributes = $model->getAttributes();
+
+        if (array_key_exists('inventory_id', $attributes) && $attributes['inventory_id'] !== null) {
+            InventoryAccess::assertCanAccess($user, (int) $attributes['inventory_id']);
+
+            return;
+        }
 
         if (! array_key_exists('branch_id', $attributes) && ! in_array('branch_id', $model->getFillable(), true)) {
             return;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Suppliers\Http\Controllers;
 
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Inventory\Suppliers\Http\Requests\IndexPurchaseOrderRequest;
 use App\Modules\Inventory\Suppliers\Http\Requests\ReceivePurchaseOrderRequest;
@@ -12,7 +13,7 @@ use App\Modules\Inventory\Suppliers\Http\Resources\PurchaseOrderResource;
 use App\Modules\Inventory\Suppliers\Models\PurchaseOrder;
 use App\Modules\Inventory\Suppliers\Models\PurchaseOrderItem;
 use App\Shared\Infrastructure\PrintJob\EscPosBuilder;
-use App\Shared\Support\Authorization\BranchAccess;
+use App\Shared\Support\Authorization\InventoryAccess;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,15 +29,22 @@ class PurchaseOrderController extends Controller
     public function __construct(
         private readonly StockService $stock,
         private readonly EscPosBuilder $escPos,
+        private readonly InventoryService $inventories,
     ) {}
 
     public function index(IndexPurchaseOrderRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
+        try {
+            $inventoryId = $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+        }
+
         $orders = PurchaseOrder::query()
-            ->with(['supplier:id,name', 'branch:id,name']);
-        BranchAccess::constrain($orders, $request->user());
+            ->with(['supplier:id,name', 'inventory:id,name,name_ar,branch_id']);
+        InventoryAccess::constrain($orders, $request->user(), $inventoryId);
 
         $orders = $orders
             ->when($validated['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
@@ -50,9 +58,18 @@ class PurchaseOrderController extends Controller
     {
         $validated = $request->validated();
 
-        $po = DB::transaction(function () use ($validated, $request) {
+        try {
+            $inventoryId = (int) $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+            $this->inventories->activeOrFail($inventoryId);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+        }
+
+        InventoryAccess::assertCanAccess($request->user(), $inventoryId);
+
+        $po = DB::transaction(function () use ($validated, $request, $inventoryId) {
             $po = PurchaseOrder::create([
-                'branch_id' => $validated['branch_id'],
+                'inventory_id' => $inventoryId,
                 'supplier_id' => $validated['supplier_id'],
                 'created_by' => $request->user()->id,
                 'notes' => $validated['notes'] ?? null,
@@ -80,7 +97,7 @@ class PurchaseOrderController extends Controller
     public function show(PurchaseOrder $purchaseOrder): JsonResponse
     {
         return ApiResponse::success(
-            new PurchaseOrderResource($purchaseOrder->load(['items.ingredient', 'supplier', 'branch'])),
+            new PurchaseOrderResource($purchaseOrder->load(['items.ingredient', 'supplier', 'inventory'])),
         );
     }
 
@@ -89,7 +106,7 @@ class PurchaseOrderController extends Controller
      */
     public function print(PurchaseOrder $purchaseOrder): JsonResponse
     {
-        $purchaseOrder->load(['items.ingredient', 'supplier', 'branch']);
+        $purchaseOrder->load(['items.ingredient', 'supplier', 'inventory']);
 
         return ApiResponse::success([
             'purchase_order_id' => $purchaseOrder->id,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenant\Models;
 
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Shared\Support\Traits\BelongsToTenant;
 use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,6 +30,7 @@ class Branch extends Model
         'address',
         'phone',
         'is_default',
+        'sales_inventory_id',
         'timezone',
         'printing_mode',
         'is_active',
@@ -54,6 +56,12 @@ class Branch extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    /** @return BelongsTo<Inventory, $this> */
+    public function salesInventory(): BelongsTo
+    {
+        return $this->belongsTo(Inventory::class, 'sales_inventory_id');
     }
 
     protected static function booted(): void

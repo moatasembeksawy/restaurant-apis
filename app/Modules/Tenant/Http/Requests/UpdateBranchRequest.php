@@ -19,6 +19,7 @@ class UpdateBranchRequest extends ApiFormRequest
             'phone' => ['nullable', 'string', 'max:20'],
             'timezone' => ['nullable', 'timezone'],
             'is_active' => ['sometimes', 'boolean'],
+            'sales_inventory_id' => ['nullable', 'integer'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'tax_rate_applies_to' => ['nullable', 'array'],
             'tax_rate_applies_to.*' => ['in:dine_in,takeaway,delivery'],

@@ -15,6 +15,7 @@ use App\Modules\POS\Menu\Models\MenuItemPart;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
+use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Audit\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -59,14 +60,17 @@ class StockService
         }
 
         return DB::transaction(function () use ($stock, $type, $quantity, $user, $unitCost, $notes, $reference, $branchId, $adjustmentDirection, $businessDayId): StockMovement {
-            $stock = InventoryStock::query()->lockForUpdate()->findOrFail($stock->id);
-            $movementBranchId = $branchId ?? $stock->branch_id;
+            $stock = InventoryStock::query()->lockForUpdate()->with('inventory')->findOrFail($stock->id);
+            $inventory = $stock->inventory;
+            $movementBranchId = $branchId ?? $inventory?->branch_id;
             $businessDayId ??= $reference instanceof Order
                 ? $reference->business_day_id
-                : BusinessDay::query()
-                    ->where('branch_id', $movementBranchId)
-                    ->where('status', BusinessDay::STATUS_OPEN)
-                    ->value('id');
+                : ($movementBranchId !== null
+                    ? BusinessDay::query()
+                        ->where('branch_id', $movementBranchId)
+                        ->where('status', BusinessDay::STATUS_OPEN)
+                        ->value('id')
+                    : null);
 
             $signedQty = match ($type) {
                 'adjustment' => $adjustmentDirection === 'out' ? -$quantity : $quantity,
@@ -74,13 +78,15 @@ class StockService
             };
 
             $newStock = (float) $stock->current_stock + $signedQty;
+            $mayGoNegative = $type === 'sale' && $inventory?->allow_negative_stock === true;
 
-            if ($newStock < 0) {
+            if ($newStock < 0 && ! $mayGoNegative) {
                 throw new RuntimeException(__('Insufficient stock for :ingredient.', ['ingredient' => $stock->name_ar]));
             }
 
             $movement = StockMovement::create([
                 'ingredient_id' => $stock->ingredient_id,
+                'inventory_id' => $stock->inventory_id,
                 'branch_id' => $movementBranchId,
                 'business_day_id' => $businessDayId,
                 'user_id' => $user?->id,
@@ -232,11 +238,13 @@ class StockService
             return;
         }
 
-        $stockRow = $this->ingredients->stockAtBranch($ingredientId, $order->branch_id);
+        $inventoryId = Branch::query()->whereKey($order->branch_id)->value('sales_inventory_id');
 
-        if (! $stockRow) {
+        if ($inventoryId === null) {
             return;
         }
+
+        $stockRow = $this->ingredients->stockInOrOpen($ingredientId, (int) $inventoryId);
 
         try {
             $this->recordMovement(
@@ -280,9 +288,9 @@ class StockService
 
         DB::transaction(function () use ($saleMovements, $order, $user, $refundAlreadyRecorded): void {
             foreach ($saleMovements as $movement) {
-                $stockRow = $this->ingredients->stockAtBranch(
+                $stockRow = $this->ingredients->stockIn(
                     (int) $movement->ingredient_id,
-                    $movement->branch_id,
+                    (int) $movement->inventory_id,
                 );
 
                 if (! $stockRow) {
@@ -394,19 +402,11 @@ class StockService
                 }
 
                 $unitCost = (float) $line->received_unit_cost;
-                $stockRow = $this->ingredients->stockAtBranch(
+                $stockRow = $this->ingredients->stockInOrOpen(
                     (int) $line->ingredient_id,
-                    $purchaseOrder->branch_id,
+                    (int) $purchaseOrder->inventory_id,
+                    $unitCost,
                 );
-
-                if (! $stockRow) {
-                    $stockRow = $this->ingredients->openAtBranch([
-                        'ingredient_id' => $line->ingredient_id,
-                        'branch_id' => $purchaseOrder->branch_id,
-                        'current_stock' => 0,
-                        'unit_cost' => $unitCost,
-                    ]);
-                }
 
                 $this->recordMovement(
                     stock: $stockRow,
@@ -415,7 +415,6 @@ class StockService
                     user: $user,
                     unitCost: $unitCost,
                     reference: $purchaseOrder,
-                    branchId: $purchaseOrder->branch_id,
                     notes: "PO #{$purchaseOrder->id}",
                 );
             }
@@ -431,13 +430,15 @@ class StockService
     }
 
     /**
+     * @param  list<int>|null  $inventoryIds  Null means every inventory.
      * @return Collection<int, InventoryStock>
      */
-    public function lowStockIngredients(?int $branchId = null): Collection
+    public function lowStockIngredients(?array $inventoryIds = null): Collection
     {
         return InventoryStock::query()
+            ->with('inventory:id,name,name_ar,branch_id')
             ->where('inventory_stocks.is_active', true)
-            ->when($branchId, fn ($q, $id) => $q->where('inventory_stocks.branch_id', $id))
+            ->when($inventoryIds !== null, fn ($q) => $q->whereIn('inventory_stocks.inventory_id', $inventoryIds))
             ->whereColumn('inventory_stocks.current_stock', '<=', 'inventory_stocks.reorder_level')
             ->where('inventory_stocks.reorder_level', '>', 0)
             ->orderByName()

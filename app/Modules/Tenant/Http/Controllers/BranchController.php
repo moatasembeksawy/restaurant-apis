@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenant\Http\Controllers;
 
 use App\Modules\Inventory\Stock\Services\IngredientService;
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Tenant\Http\Requests\StoreBranchRequest;
 use App\Modules\Tenant\Http\Requests\UpdateBranchRequest;
 use App\Modules\Tenant\Http\Resources\BranchResource;
@@ -17,6 +18,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use InvalidArgumentException;
 
 /**
  * @group Branches
@@ -26,6 +28,7 @@ class BranchController extends Controller
     public function __construct(
         private readonly PlanLimitService $planLimits,
         private readonly IngredientService $ingredients,
+        private readonly InventoryService $inventories,
     ) {}
 
     public function index(): JsonResponse
@@ -57,7 +60,11 @@ class BranchController extends Controller
         ]);
 
         AuditLogger::log('branch.created', $branch, ['created_by' => $request->user()->id]);
-        $this->ingredients->ensureVisible(branchId: (int) $branch->id);
+        $branch->refresh();
+
+        if ($branch->sales_inventory_id !== null) {
+            $this->ingredients->ensureVisible(inventoryId: (int) $branch->sales_inventory_id);
+        }
 
         return ApiResponse::created(new BranchResource($branch), 'Branch created.');
     }
@@ -66,7 +73,20 @@ class BranchController extends Controller
     {
         $this->authorizeBranchManagement($request);
 
-        $branch->update($request->validated());
+        $validated = $request->validated();
+
+        if (array_key_exists('sales_inventory_id', $validated)) {
+            $inventoryId = $validated['sales_inventory_id'] !== null ? (int) $validated['sales_inventory_id'] : null;
+            unset($validated['sales_inventory_id']);
+
+            try {
+                $this->inventories->linkBranch($branch, $inventoryId);
+            } catch (InvalidArgumentException $e) {
+                return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+            }
+        }
+
+        $branch->update($validated);
 
         AuditLogger::log('branch.updated', $branch, ['updated_by' => $request->user()->id]);
 

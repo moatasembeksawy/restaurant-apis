@@ -6,10 +6,10 @@ namespace App\Modules\Inventory\Stock\Services;
 
 use App\Models\User;
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\InventoryStock;
 use App\Modules\Inventory\Stock\Models\StockCount;
 use App\Modules\Inventory\Stock\Models\StockCountLine;
-use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -21,20 +21,24 @@ class StockCountService
         private readonly IngredientService $ingredients,
     ) {}
 
-    public function start(Branch $branch, User $user, ?string $notes = null): StockCount
+    public function start(Inventory $inventory, User $user, ?string $notes = null): StockCount
     {
+        if (! $inventory->is_active) {
+            throw new InvalidArgumentException('This inventory is inactive.');
+        }
+
         $count = StockCount::create([
-            'branch_id' => $branch->id,
+            'inventory_id' => $inventory->id,
             'user_id' => $user->id,
             'status' => 'draft',
             'notes' => $notes,
         ]);
 
         AuditLogger::log('inventory.stock_count.started', $count, [
-            'branch_id' => $branch->id,
+            'inventory_id' => $inventory->id,
         ]);
 
-        return $count->load(['branch:id,name,name_ar', 'user:id,name']);
+        return $count->load(['inventory:id,name,name_ar,branch_id', 'user:id,name']);
     }
 
     public function upsertLine(StockCount $count, Ingredient $ingredient, float $countedQuantity): StockCountLine
@@ -43,10 +47,10 @@ class StockCountService
             throw new InvalidArgumentException('Only draft stock counts can be edited.');
         }
 
-        $stockRow = $this->ingredients->stockAtBranch($ingredient->id, $count->branch_id);
+        $stockRow = $this->ingredients->stockIn($ingredient->id, (int) $count->inventory_id);
 
         if (! $stockRow) {
-            throw new InvalidArgumentException('Ingredient does not belong to this branch.');
+            throw new InvalidArgumentException('Ingredient does not belong to this inventory.');
         }
 
         $systemQuantity = (float) $stockRow->current_stock;
@@ -79,9 +83,9 @@ class StockCountService
             $count->load('lines.ingredient');
 
             foreach ($count->lines as $line) {
-                $stockRow = $this->ingredients->stockAtBranch(
+                $stockRow = $this->ingredients->stockIn(
                     (int) $line->ingredient_id,
-                    $count->branch_id,
+                    (int) $count->inventory_id,
                 );
 
                 if (! $stockRow) {
@@ -99,7 +103,6 @@ class StockCountService
                         quantity: $diff,
                         user: $user,
                         reference: $count,
-                        branchId: $count->branch_id,
                         notes: "Stock count #{$count->id} reconciliation",
                         adjustmentDirection: 'in',
                     );
@@ -110,7 +113,6 @@ class StockCountService
                         quantity: abs($diff),
                         user: $user,
                         reference: $count,
-                        branchId: $count->branch_id,
                         notes: "Stock count #{$count->id} reconciliation",
                         adjustmentDirection: 'out',
                     );
@@ -127,7 +129,7 @@ class StockCountService
             'lines' => $count->lines()->count(),
         ]);
 
-        return $count->fresh(['branch:id,name,name_ar', 'user:id,name', 'lines.ingredient']);
+        return $count->fresh(['inventory:id,name,name_ar,branch_id', 'user:id,name', 'lines.ingredient']);
     }
 
     public function cancel(StockCount $count): StockCount
@@ -140,27 +142,29 @@ class StockCountService
 
         AuditLogger::log('inventory.stock_count.cancelled', $count);
 
-        return $count->fresh(['branch:id,name,name_ar', 'user:id,name']);
+        return $count->fresh(['inventory:id,name,name_ar,branch_id', 'user:id,name']);
     }
 
     /** @return array<string, mixed> */
     public function format(StockCount $count): array
     {
-        $count->loadMissing(['branch:id,name,name_ar', 'user:id,name', 'lines.ingredient']);
+        $count->loadMissing(['inventory:id,name,name_ar,branch_id', 'user:id,name', 'lines.ingredient']);
 
         $stocks = InventoryStock::query()
-            ->where('branch_id', $count->branch_id)
+            ->where('inventory_id', $count->inventory_id)
             ->whereIn('ingredient_id', $count->lines->pluck('ingredient_id'))
             ->get()
             ->keyBy('ingredient_id');
 
         return [
             'id' => $count->id,
-            'branch_id' => $count->branch_id,
-            'branch' => $count->branch ? [
-                'id' => $count->branch->id,
-                'name' => $count->branch->name,
-                'name_ar' => $count->branch->name_ar,
+            'inventory_id' => $count->inventory_id,
+            'branch_id' => $count->inventory?->branch_id,
+            'inventory' => $count->inventory ? [
+                'id' => $count->inventory->id,
+                'name' => $count->inventory->name,
+                'name_ar' => $count->inventory->name_ar,
+                'branch_id' => $count->inventory->branch_id,
             ] : null,
             'status' => $count->status,
             'notes' => $count->notes,

@@ -447,19 +447,19 @@ function createFishMeal(object $ctx): array
 
     InventoryStock::factory()->create([
         'tenant_id' => $ctx->tenant->id,
-        'branch_id' => $ctx->branch->id,
+        'inventory_id' => $ctx->branch->sales_inventory_id,
         'ingredient_id' => $denise->id,
         'current_stock' => 5,
     ]);
     InventoryStock::factory()->create([
         'tenant_id' => $ctx->tenant->id,
-        'branch_id' => $ctx->branch->id,
+        'inventory_id' => $ctx->branch->sales_inventory_id,
         'ingredient_id' => $bouri->id,
         'current_stock' => 5,
     ]);
     InventoryStock::factory()->create([
         'tenant_id' => $ctx->tenant->id,
-        'branch_id' => $ctx->branch->id,
+        'inventory_id' => $ctx->branch->sales_inventory_id,
         'ingredient_id' => $rice->id,
         'current_stock' => 10,
     ]);

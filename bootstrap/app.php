@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tenant\Subscription\Exceptions\PlanLimitExceededException;
 use App\Shared\Support\Authorization\BranchAccessDeniedException;
+use App\Shared\Support\Authorization\InventoryAccessDeniedException;
 use App\Shared\Support\Http\Middleware\AuthenticatePosHub;
 use App\Shared\Support\Http\Middleware\EnsureBranchAccess;
 use App\Shared\Support\Http\Middleware\EnsureEmailVerified;
@@ -83,6 +84,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json([
                 'errors' => [['message' => __($e->getMessage()), 'code' => 'BRANCH_ACCESS_DENIED']],
+            ], 403);
+        });
+
+        // 403 — Staff tried to use an inventory they are not assigned to
+        $exceptions->render(function (InventoryAccessDeniedException $e, Request $request): mixed {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'errors' => [['message' => __($e->getMessage()), 'code' => 'INVENTORY_ACCESS_DENIED']],
             ], 403);
         });
 

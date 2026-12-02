@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Inventory\Recipes\Models\Recipe;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\InventoryStock;
 use App\Modules\Inventory\Stock\Models\StockMovement;
 use App\Modules\Inventory\Suppliers\Models\PurchaseOrder;
@@ -38,7 +39,7 @@ beforeEach(function (): void {
 
     $this->ingredient = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 10,
         'unit_cost' => 20,
     ]);
@@ -85,8 +86,9 @@ it('deducts stock when order is paid', function (): void {
     expect(StockMovement::query()->where('type', 'sale')->count())->toBe(1);
 });
 
-it('rejects payment when stock cannot cover the order', function (): void {
+it('rejects payment when a strict inventory cannot cover the order', function (): void {
     $this->ingredient->update(['current_stock' => 0.2]);
+    Inventory::query()->whereKey($this->branch->sales_inventory_id)->update(['allow_negative_stock' => false]);
 
     $this->withToken($this->token)
         ->postJson("/api/v1/orders/{$this->order->id}/pay", [
@@ -99,6 +101,37 @@ it('rejects payment when stock cannot cover the order', function (): void {
     expect($this->order->fresh()->status)->toBe('ready');
     expect((float) $this->ingredient->fresh()->current_stock)->toBe(0.2);
     expect(StockMovement::query()->where('type', 'sale')->count())->toBe(0);
+});
+
+it('lets sales take an inventory below zero when it allows negative stock', function (): void {
+    $this->ingredient->update(['current_stock' => 0.2]);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$this->order->id}/pay", [
+            'method' => 'cash',
+            'amount' => 100,
+        ])
+        ->assertOk();
+
+    expect((float) $this->ingredient->fresh()->current_stock)->toBe(-0.8);
+
+    $movement = StockMovement::query()->where('type', 'sale')->sole();
+    expect($movement->inventory_id)->toBe($this->branch->sales_inventory_id);
+    expect($movement->branch_id)->toBe($this->branch->id);
+});
+
+it('does not deduct stock for a branch that is not linked to an inventory', function (): void {
+    $this->branch->update(['sales_inventory_id' => null]);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$this->order->id}/pay", [
+            'method' => 'cash',
+            'amount' => 100,
+        ])
+        ->assertOk();
+
+    expect((float) $this->ingredient->fresh()->current_stock)->toBe(10.0);
+    expect(StockMovement::query()->count())->toBe(0);
 });
 
 it('checks a received purchase order before completing it into stock', function (): void {
@@ -119,7 +152,7 @@ it('checks a received purchase order before completing it into stock', function 
 
     $response = $this->withToken($managerToken)
         ->postJson('/api/v1/inventory/purchase-orders', [
-            'branch_id' => $this->branch->id,
+            'inventory_id' => $this->branch->sales_inventory_id,
             'supplier_id' => $supplier->id,
             'items' => [
                 ['ingredient_id' => $this->ingredient->ingredient_id, 'quantity' => 5, 'unit_cost' => 22],
@@ -177,11 +210,80 @@ it('checks a received purchase order before completing it into stock', function 
         ->value('quantity'))->toBe(4.5);
 });
 
+it('deducts from one inventory shared by two branches and keeps each sale branch', function (): void {
+    $otherBranch = Branch::factory()->create(['tenant_id' => $this->tenant->id]);
+    $otherBranch->update(['sales_inventory_id' => $this->branch->sales_inventory_id]);
+
+    $otherOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $otherBranch->id,
+        'status' => 'ready',
+        'total' => 100,
+    ]);
+
+    OrderItem::create([
+        'order_id' => $otherOrder->id,
+        'menu_item_id' => $this->menuItem->id,
+        'item_name_ar' => $this->menuItem->name_ar,
+        'unit_price' => 100,
+        'quantity' => 1,
+        'subtotal' => 100,
+        'status' => 'ready',
+    ]);
+
+    $otherCashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $otherBranch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+    startCashierShift($otherCashier);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$this->order->id}/pay", ['method' => 'cash', 'amount' => 100])
+        ->assertOk();
+
+    $this->app['auth']->forgetGuards();
+    $this->withToken($otherCashier->createToken('test')->plainTextToken)
+        ->postJson("/api/v1/orders/{$otherOrder->id}/pay", ['method' => 'cash', 'amount' => 100])
+        ->assertOk();
+
+    expect((float) $this->ingredient->fresh()->current_stock)->toBe(8.5);
+    expect(StockMovement::query()->where('type', 'sale')->pluck('branch_id')->sort()->values()->all())
+        ->toBe(collect([$this->branch->id, $otherBranch->id])->sort()->values()->all());
+});
+
+it('returns refunded stock to the inventory the sale came from after the branch is re-linked', function (): void {
+    $manager = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'manager',
+        'is_active' => true,
+    ]);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$this->order->id}/pay", ['method' => 'cash', 'amount' => 100])
+        ->assertOk();
+
+    $originalInventoryId = $this->branch->sales_inventory_id;
+    $newInventory = Inventory::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->branch->update(['sales_inventory_id' => $newInventory->id]);
+
+    $this->app['auth']->forgetGuards();
+    $this->withToken($manager->createToken('test')->plainTextToken)
+        ->postJson("/api/v1/orders/{$this->order->id}/refund", ['reason' => 'Customer complaint'])
+        ->assertOk();
+
+    $refund = StockMovement::query()->where('type', 'refund')->sole();
+    expect($refund->inventory_id)->toBe($originalInventoryId);
+    expect(InventoryStock::query()->where('inventory_id', $newInventory->id)->count())->toBe(0);
+});
+
 it('deducts the destination branch stock row for a shared ingredient', function (): void {
     $otherBranch = Branch::factory()->create(['tenant_id' => $this->tenant->id]);
     $otherStock = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $otherBranch->id,
+        'inventory_id' => $otherBranch->sales_inventory_id,
         'ingredient_id' => $this->ingredient->ingredient_id,
         'current_stock' => 10,
         'unit_cost' => 20,

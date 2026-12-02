@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenant\Subscription\Services;
 
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\POS\Offers\Models\Offer;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Packages\Models\MenuPackage;
@@ -23,6 +24,7 @@ class PlanLimitService
             'orders' => $this->checkMonthlyOrders($limits['max_orders_per_month']),
             'packages' => $this->checkPackages($limits['max_packages']),
             'active_offers' => $this->checkActiveOffers($limits['max_active_offers']),
+            'inventories' => $this->checkInventories($limits['max_inventories']),
             default => null,
         };
     }
@@ -124,6 +126,23 @@ class PlanLimitService
             throw new PlanLimitExceededException(
                 __('You have reached the maximum of :max active offers on your plan. Upgrade to add more.', ['max' => $max]),
                 'active_offers',
+                $max,
+            );
+        }
+    }
+
+    private function checkInventories(int $max): void
+    {
+        if ($max === PHP_INT_MAX) {
+            return;
+        }
+
+        $count = Inventory::query()->where('is_active', true)->count();
+
+        if ($count >= $max) {
+            throw new PlanLimitExceededException(
+                __('Your plan allows :max inventories. Upgrade to add more.', ['max' => $max]),
+                'inventories',
                 $max,
             );
         }

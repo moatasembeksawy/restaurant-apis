@@ -30,13 +30,13 @@ beforeEach(function (): void {
 
     $this->beef = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'unit_cost' => 50.00,
     ]);
 
     $this->rice = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'unit_cost' => 10.00,
     ]);
 

@@ -10,6 +10,7 @@ use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\POS\Billing\Models\PaymentRefund;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
+use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Staff\Models\StaffShift;
 use Illuminate\Support\Collection;
 
@@ -53,12 +54,12 @@ class BusinessDayReportService
             ->values()
             ->all();
 
-        $movements = $day->stockMovements()
-            ->with('ingredient:id,name_ar,name_en,unit')
-            ->get();
+        $inventoryId = Branch::query()->whereKey($day->branch_id)->value('sales_inventory_id');
+        $inventoryId = $inventoryId !== null ? (int) $inventoryId : null;
+        $movements = $this->inventoryMovements($day, $inventoryId);
 
-        $remaining = InventoryStock::query()
-            ->where('branch_id', $day->branch_id)
+        $remaining = $inventoryId === null ? [] : InventoryStock::query()
+            ->where('inventory_id', $inventoryId)
             ->where('is_active', true)
             ->with('ingredient:id,name_ar,name_en,unit')
             ->get()
@@ -140,6 +141,14 @@ class BusinessDayReportService
                 'list' => $shifts,
             ],
             'inventory' => [
+                'inventory_id' => $inventoryId,
+                'shared_with_branches' => $inventoryId === null ? [] : Branch::query()
+                    ->where('sales_inventory_id', $inventoryId)
+                    ->whereKeyNot($day->branch_id)
+                    ->pluck('id')
+                    ->map(fn ($id): int => (int) $id)
+                    ->all(),
+                'consumption_by_branch' => $this->consumptionByBranch($movements),
                 'opening' => $day->opening_stock ?? [],
                 'remaining' => $remaining,
                 'ledger' => $this->ingredientLedger($day->opening_stock ?? [], $remaining, $movements),
@@ -180,6 +189,64 @@ class BusinessDayReportService
                     ->all(),
             ],
         ];
+    }
+
+    /**
+     * Movements in the branch's sales inventory while the day was open. When the inventory is
+     * shared, this includes what other branches consumed so the ledger still balances.
+     *
+     * @return Collection<int, StockMovement>
+     */
+    private function inventoryMovements(BusinessDay $day, ?int $inventoryId): Collection
+    {
+        if ($inventoryId === null) {
+            return $day->stockMovements()->with(['ingredient:id,name_ar,name_en,unit', 'branch:id,name,name_ar'])->get();
+        }
+
+        return StockMovement::query()
+            ->with(['ingredient:id,name_ar,name_en,unit', 'branch:id,name,name_ar'])
+            ->where('inventory_id', $inventoryId)
+            ->where(fn ($query) => $query
+                ->where('business_day_id', $day->id)
+                ->orWhere(fn ($window) => $window
+                    ->where('created_at', '>=', $day->opened_at)
+                    ->when($day->closed_at, fn ($q, $closedAt) => $q->where('created_at', '<=', $closedAt))))
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * @param  Collection<int, StockMovement>  $movements
+     * @return list<array<string, mixed>>
+     */
+    private function consumptionByBranch(Collection $movements): array
+    {
+        return $movements
+            ->whereIn('type', ['sale', 'waste'])
+            ->groupBy(fn (StockMovement $movement): string => (string) ($movement->branch_id ?? 'none'))
+            ->map(function (Collection $group): array {
+                /** @var StockMovement $first */
+                $first = $group->first();
+
+                return [
+                    'branch_id' => $first->branch_id,
+                    'branch_name' => $first->branch?->name,
+                    'branch_name_ar' => $first->branch?->name_ar,
+                    'ingredients' => $group
+                        ->groupBy('ingredient_id')
+                        ->map(fn (Collection $lines): array => [
+                            'ingredient_id' => (int) $lines->first()->ingredient_id,
+                            'name_ar' => $lines->first()->ingredient?->name_ar,
+                            'unit' => $lines->first()->ingredient?->unit,
+                            'consumed' => round((float) $lines->where('type', 'sale')->sum('quantity'), 4),
+                            'waste' => round((float) $lines->where('type', 'waste')->sum('quantity'), 4),
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

@@ -18,6 +18,7 @@ class StockMovement extends BaseModel
 {
     protected $fillable = [
         'tenant_id',
+        'inventory_id',
         'branch_id',
         'business_day_id',
         'ingredient_id',
@@ -42,6 +43,12 @@ class StockMovement extends BaseModel
     public function ingredient(): BelongsTo
     {
         return $this->belongsTo(Ingredient::class);
+    }
+
+    /** @return BelongsTo<Inventory, $this> */
+    public function inventory(): BelongsTo
+    {
+        return $this->belongsTo(Inventory::class);
     }
 
     public function branch(): BelongsTo

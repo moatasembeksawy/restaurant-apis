@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Inventory\Recipes\Http\Controllers\RecipeController;
 use App\Modules\Inventory\Stock\Http\Controllers\IngredientController;
+use App\Modules\Inventory\Stock\Http\Controllers\InventoryController;
 use App\Modules\Inventory\Stock\Http\Controllers\InventoryStockController;
 use App\Modules\Inventory\Stock\Http\Controllers\StockCountController;
 use App\Modules\Inventory\Stock\Http\Controllers\StockMovementController;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('feature:inventory')->group(function (): void {
     Route::middleware('permission:inventory.view')->group(function (): void {
+        Route::get('inventory/inventories', [InventoryController::class, 'index']);
+        Route::get('inventory/inventories/{inventory}', [InventoryController::class, 'show']);
         Route::get('inventory/ingredients', [IngredientController::class, 'index']);
         Route::get('inventory/ingredients/{ingredient}', [IngredientController::class, 'show']);
         Route::get('inventory/stock', [InventoryStockController::class, 'index']);
@@ -27,6 +30,11 @@ Route::middleware('feature:inventory')->group(function (): void {
     });
 
     Route::middleware('permission:inventory.manage')->group(function (): void {
+        Route::post('inventory/inventories', [InventoryController::class, 'store']);
+        Route::patch('inventory/inventories/{inventory}', [InventoryController::class, 'update']);
+        Route::post('inventory/inventories/{inventory}/deactivate', [InventoryController::class, 'deactivate']);
+        Route::post('inventory/inventories/{inventory}/activate', [InventoryController::class, 'activate']);
+        Route::put('inventory/inventories/{inventory}/users', [InventoryController::class, 'syncUsers']);
         Route::post('inventory/ingredients', [IngredientController::class, 'store']);
         Route::patch('inventory/ingredients/{ingredient}', [IngredientController::class, 'update']);
         Route::post('inventory/stock', [InventoryStockController::class, 'store']);
@@ -39,12 +47,12 @@ Route::middleware('feature:inventory')->group(function (): void {
         Route::put('menu/items/{item}/recipe', [RecipeController::class, 'sync']);
     });
 
-    Route::middleware(['feature:multi_branch', 'permission:inventory.view'])->group(function (): void {
+    Route::middleware('permission:inventory.view')->group(function (): void {
         Route::get('inventory/transfers', [StockTransferController::class, 'index']);
         Route::get('inventory/transfers/{stockTransfer}', [StockTransferController::class, 'show']);
     });
 
-    Route::middleware(['feature:multi_branch', 'permission:inventory.manage'])->group(function (): void {
+    Route::middleware('permission:inventory.manage')->group(function (): void {
         Route::post('inventory/transfers', [StockTransferController::class, 'store']);
         Route::post('inventory/transfers/{stockTransfer}/prepare', [StockTransferController::class, 'prepare']);
         Route::post('inventory/transfers/{stockTransfer}/send', [StockTransferController::class, 'send']);

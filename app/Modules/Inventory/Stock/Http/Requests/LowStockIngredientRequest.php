@@ -13,6 +13,7 @@ class LowStockIngredientRequest extends ApiFormRequest
     {
         return [
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
         ];
     }
 }

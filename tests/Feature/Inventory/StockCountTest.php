@@ -22,7 +22,7 @@ beforeEach(function (): void {
 
     $this->ingredient = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 10,
     ]);
 
@@ -33,7 +33,7 @@ beforeEach(function (): void {
 it('starts a stock count session', function (): void {
     $response = $this->withToken($this->token)
         ->postJson('/api/v1/inventory/stock-counts', [
-            'branch_id' => $this->branch->id,
+            'inventory_id' => $this->branch->sales_inventory_id,
             'notes' => 'Monthly count',
         ])
         ->assertCreated()
@@ -45,7 +45,7 @@ it('starts a stock count session', function (): void {
 it('records counted lines and reconciles stock on completion', function (): void {
     $count = StockCount::create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'user_id' => $this->manager->id,
         'status' => 'draft',
     ]);
@@ -76,7 +76,7 @@ it('records counted lines and reconciles stock on completion', function (): void
 it('cancels a draft stock count', function (): void {
     $count = StockCount::create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'user_id' => $this->manager->id,
         'status' => 'draft',
     ]);

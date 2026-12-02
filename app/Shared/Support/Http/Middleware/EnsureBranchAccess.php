@@ -7,6 +7,8 @@ namespace App\Shared\Support\Http\Middleware;
 use App\Models\User;
 use App\Shared\Support\Authorization\BranchAccess;
 use App\Shared\Support\Authorization\BranchAccessDeniedException;
+use App\Shared\Support\Authorization\InventoryAccess;
+use App\Shared\Support\Authorization\InventoryAccessDeniedException;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -45,6 +47,21 @@ class EnsureBranchAccess
 
         if ($branchId !== null && $branchId !== '') {
             BranchAccess::assertCanAccess($user, (int) $branchId);
+        }
+
+        $fromInventoryId = $request->input('from_inventory_id') ?? $request->query('from_inventory_id');
+        $toInventoryId = $request->input('to_inventory_id') ?? $request->query('to_inventory_id');
+
+        if (filled($fromInventoryId) && filled($toInventoryId)) {
+            if (! InventoryAccess::canAccess($user, (int) $fromInventoryId) && ! InventoryAccess::canAccess($user, (int) $toInventoryId)) {
+                throw new InventoryAccessDeniedException;
+            }
+        }
+
+        $inventoryId = $request->input('inventory_id') ?? $request->query('inventory_id');
+
+        if (filled($inventoryId) && is_numeric($inventoryId)) {
+            InventoryAccess::assertCanAccess($user, (int) $inventoryId);
         }
 
         foreach ($request->route()?->parameters() ?? [] as $parameter) {

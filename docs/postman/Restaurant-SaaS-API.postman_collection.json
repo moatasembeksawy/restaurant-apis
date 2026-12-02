@@ -202,13 +202,7 @@
                                 },
                                 "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None",
                                 "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
+                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}"
                                 }
                             },
                             "event": [
@@ -260,16 +254,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Login — auth/login\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"email\": \"owner@nilerestaurant.eg\",\n    \"password\": \"SecurePass123!\",\n    \"device_name\": \"تابلت الكاشير ١\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Login — auth/login\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -1946,7 +1931,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "List remaining ingredient quantities for the business day. After close this returns the frozen remaining snapshot.\n\nAuth: Bearer token + tenant header"
+                                "description": "List remaining ingredient quantities in the branch sales inventory. After close this returns the frozen remaining snapshot.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -1997,7 +1982,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Record wasted ingredients against the open business day and deduct them from branch stock.\n\nAuth: Bearer token + tenant header",
+                                "description": "Record wasted ingredients against the open business day and deduct them from the branch sales inventory.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 1.5,\n    \"reason\": \"Spoilage\"\n}",
@@ -2024,7 +2009,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Return leftover stock to main inventory",
+                            "name": "POST · Return leftover stock to another inventory",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -2057,10 +2042,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Send leftover kitchen stock back to main inventory. Pass items, or return_remaining=true to send every remaining quantity. Requires a warehouse/HQ branch and the multi-branch plan.\n\nAuth: Bearer token + tenant header",
+                                "description": "Send leftover stock from the branch sales inventory to another inventory. Pass to_inventory_id (or legacy to_branch_id), plus items or return_remaining=true. Shared inventories return the whole balance.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"return_remaining\": true,\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ],\n    \"notes\": \"Return leftover kitchen stock\"\n}",
+                                    "raw": "{\n    \"to_inventory_id\": 1,\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"return_remaining\": true,\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ],\n    \"notes\": \"Return leftover kitchen stock\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2117,7 +2102,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned to main inventory. After close this returns the frozen summary.\n\nAuth: Bearer token + tenant header"
+                                "description": "Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned. For a shared sales inventory, includes consumption_by_branch. After close this returns the frozen summary.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -2306,7 +2291,7 @@
                                 "description": "Create a draft purchase order for a supplier.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"supplier_id\": \"{{supplier_id}}\",\n    \"notes\": \"بدون بصل\",\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ]\n}",
+                                    "raw": "{\n    \"inventory_id\": 1,\n    \"branch_id\": \"{{branch_id}}\",\n    \"supplier_id\": \"{{supplier_id}}\",\n    \"notes\": \"بدون بصل\",\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2608,10 +2593,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Restaurant creates an issue voucher asking a warehouse or another branch for ingredients. Status becomes pending. Stock is unchanged.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create an issue voucher between two inventories. Pass from_inventory_id and to_inventory_id (legacy from_branch_id/to_branch_id still accepted). Status becomes pending. Stock is unchanged.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"from_branch_id\": \"{{source_branch_id}}\",\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 2,\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ],\n    \"notes\": \"Replenishment request\"\n}",
+                                    "raw": "{\n    \"from_inventory_id\": 1,\n    \"to_inventory_id\": 1,\n    \"from_branch_id\": \"{{source_branch_id}}\",\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 2,\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ],\n    \"notes\": \"Replenishment request\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2647,7 +2632,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Warehouse prepares issue voucher",
+                            "name": "POST · Source prepares issue voucher",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -2681,7 +2666,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Warehouse accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.\n\nAuth: Bearer token + tenant header"
+                                "description": "Source inventory accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -2699,7 +2684,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Warehouse dispatches issue voucher",
+                            "name": "POST · Source dispatches issue voucher",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -2733,7 +2718,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Warehouse dispatches a prepared voucher back to the restaurant. Deducts sent quantities from warehouse stock and changes status to in_transit. Omit items to send all requested quantities.\n\nAuth: Bearer token + tenant header",
+                                "description": "Source inventory dispatches a prepared voucher. Deducts sent quantities and changes status to in_transit. Omit items to send all requested quantities.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ]\n}",
@@ -2760,7 +2745,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Restaurant accepts goods",
+                            "name": "POST · Destination accepts goods",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -2794,7 +2779,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Restaurant accepts an in-transit shipment. Adds received quantities to restaurant stock and changes status to completed. Omit items to receive all sent quantities.\n\nAuth: Bearer token + tenant header",
+                                "description": "Destination inventory accepts an in-transit shipment. Adds received quantities and changes status to completed. Omit items to receive all sent quantities.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ]\n}",
@@ -2911,16 +2896,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"description\": \"مثال\",\n    \"subdomain\": \"nilerestaurant\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_description\": \"مثال\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -3255,16 +3231,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Login — auth/login\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"email\": \"owner@nilerestaurant.eg\",\n    \"password\": \"SecurePass123!\",\n    \"device_name\": \"تابلت الكاشير ١\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Login — auth/login\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -3279,6 +3246,175 @@
                                             "if (json.data?.user?.tenant_id) {",
                                             "    pm.collectionVariables.set('tenant_id', json.data.user.tenant_id);",
                                             "}"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · auth/phone/forgot-password",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/forgot-password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "forgot-password"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Forgot Password — auth/phone/forgot-password\n\nAuth: None"
+                            }
+                        },
+                        {
+                            "name": "POST · auth/phone/reset-password",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/reset-password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "reset-password"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Reset Password — auth/phone/reset-password\n\nAuth: None"
+                            }
+                        },
+                        {
+                            "name": "POST · auth/phone/verification-notification",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/verification-notification",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "verification-notification"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Send — auth/phone/verification-notification\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · auth/phone/verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/verify",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "verify"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Verify — auth/phone/verify\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"code\": \"مثال\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
                                         ]
                                     }
                                 }
@@ -3525,7 +3661,7 @@
                                         {
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
-                                            "description": "nullable, integer, exists:branches,id"
+                                            "description": "nullable, integer, exists:branches,id,tenant_id,\"0\""
                                         },
                                         {
                                             "key": "is_active",
@@ -4129,7 +4265,7 @@
                                 "description": "Update — branches/{branch}\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"is_active\": true,\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"is_active\": true,\n    \"sales_inventory_id\": 1,\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -9059,7 +9195,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "List remaining ingredient quantities for the business day. After close this returns the frozen remaining snapshot.\n\nAuth: Bearer token + tenant header"
+                                "description": "List remaining ingredient quantities in the branch sales inventory. After close this returns the frozen remaining snapshot.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -9110,7 +9246,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned to main inventory. After close this returns the frozen summary.\n\nAuth: Bearer token + tenant header"
+                                "description": "Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned. For a shared sales inventory, includes consumption_by_branch. After close this returns the frozen summary.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -9259,7 +9395,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Return leftover stock to main inventory",
+                            "name": "POST · Return leftover stock to another inventory",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -9292,10 +9428,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Send leftover kitchen stock back to main inventory. Pass items, or return_remaining=true to send every remaining quantity. Requires a warehouse/HQ branch and the multi-branch plan.\n\nAuth: Bearer token + tenant header",
+                                "description": "Send leftover stock from the branch sales inventory to another inventory. Pass to_inventory_id (or legacy to_branch_id), plus items or return_remaining=true. Shared inventories return the whole balance.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"return_remaining\": true,\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ],\n    \"notes\": \"Return leftover kitchen stock\"\n}",
+                                    "raw": "{\n    \"to_inventory_id\": 1,\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"return_remaining\": true,\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ],\n    \"notes\": \"Return leftover kitchen stock\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -9352,7 +9488,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Record wasted ingredients against the open business day and deduct them from branch stock.\n\nAuth: Bearer token + tenant header",
+                                "description": "Record wasted ingredients against the open business day and deduct them from the branch sales inventory.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 1.5,\n    \"reason\": \"Spoilage\"\n}",
@@ -12903,16 +13039,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Store — customers\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"phone\": \"+201012345678\",\n    \"name\": \"Downtown Branch\",\n    \"default_address\": \"مثال\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Store — customers\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -13701,7 +13828,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/ingredients?active=true&branch_id=%7B%7Bbranch_id%7D%7D&per_page=25&page=1",
+                                    "raw": "{{base_url}}/inventory/ingredients?active=true&branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -13721,6 +13848,11 @@
                                             "description": "nullable, integer"
                                         },
                                         {
+                                            "key": "inventory_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
                                             "key": "per_page",
                                             "value": "25",
                                             "description": "nullable, integer, min:1, max:100"
@@ -13732,7 +13864,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Master ingredients (one row per SKU). Includes each branch stock row, total_stock, and branch_count.\n\nAuth: Bearer token + tenant header"
+                                "description": "Master ingredients (one row per SKU). Includes each inventory stock row, total_stock, and inventory_count. Pass inventory_id or legacy branch_id.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -13801,6 +13933,118 @@
                             ]
                         },
                         {
+                            "name": "GET · List inventories",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories?active=true&standalone=true",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "active",
+                                            "value": "true",
+                                            "description": "nullable, boolean"
+                                        },
+                                        {
+                                            "key": "standalone",
+                                            "value": "true",
+                                            "description": "nullable, boolean"
+                                        }
+                                    ]
+                                },
+                                "description": "List stock locations the user can access. Filter by active or standalone (no owning branch).\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "GET · Get inventory",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories/{inventory}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories",
+                                        "{inventory}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Get one inventory with its owning branch, branches that sell from it, and assigned storekeepers.\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
                             "name": "GET · inventory/low-stock",
                             "request": {
                                 "method": "GET",
@@ -13823,7 +14067,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/low-stock?branch_id=%7B%7Bbranch_id%7D%7D",
+                                    "raw": "{{base_url}}/inventory/low-stock?branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -13835,6 +14079,11 @@
                                         {
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "inventory_id",
+                                            "value": "1",
                                             "description": "nullable, integer"
                                         }
                                     ]
@@ -13879,7 +14128,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/stock?ingredient_id=%7B%7Bingredient_id%7D%7D&branch_id=%7B%7Bbranch_id%7D%7D&active=true&per_page=25&page=1",
+                                    "raw": "{{base_url}}/inventory/stock?ingredient_id=%7B%7Bingredient_id%7D%7D&branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1&active=true&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -13899,6 +14148,11 @@
                                             "description": "nullable, integer"
                                         },
                                         {
+                                            "key": "inventory_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
                                             "key": "active",
                                             "value": "true",
                                             "description": "nullable, boolean"
@@ -13915,7 +14169,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Current quantity per branch. Filter by branch_id or ingredient_id.\n\nAuth: Bearer token + tenant header"
+                                "description": "Current quantity per inventory. Filter by inventory_id, legacy branch_id, or ingredient_id.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -14016,16 +14270,179 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a master ingredient. Pass branch_id to also open stock at that branch.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a master ingredient. Pass inventory_id (or legacy branch_id) to also open stock there.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"unit\": \"\\\"kg\\\"\",\n    \"default_cost\": 45,\n    \"current_stock\": 25,\n    \"reorder_level\": 10,\n    \"unit_cost\": 45\n}",
+                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"inventory_id\": 1,\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"unit\": \"\\\"kg\\\"\",\n    \"default_cost\": 45,\n    \"current_stock\": 25,\n    \"reorder_level\": 10,\n    \"unit_cost\": 45\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
                                         }
                                     }
                                 }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · Create inventory",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Create an inventory. Omit branch_id for a standalone warehouse or central kitchen. Counted against the plan max_inventories limit.\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"code\": \"مثال\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"allow_negative_stock\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · Activate inventory",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories/{inventory}/activate",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories",
+                                        "{inventory}",
+                                        "activate"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Reactivate a previously deactivated inventory (subject to plan limits).\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · Deactivate inventory",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories/{inventory}/deactivate",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories",
+                                        "{inventory}",
+                                        "deactivate"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Deactivate an inventory. Blocked while a branch still sells from it, stock remains, or open transfers/counts/POs exist.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -14075,10 +14492,71 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Open existing master ingredient stock at a branch.\n\nAuth: Bearer token + tenant header",
+                                "description": "Open existing master ingredient stock in an inventory. Accepts inventory_id or legacy branch_id.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"current_stock\": 25,\n    \"reorder_level\": 10,\n    \"unit_cost\": 45\n}",
+                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"inventory_id\": 1,\n    \"branch_id\": \"{{branch_id}}\",\n    \"current_stock\": 25,\n    \"reorder_level\": 10,\n    \"unit_cost\": 45\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "PUT · Assign inventory storekeepers",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories/{inventory}/users",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories",
+                                        "{inventory}",
+                                        "users"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Assign storekeepers to this inventory. Storekeepers with no assignments can access every inventory.\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"user_ids\": []\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -14139,6 +14617,66 @@
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"unit\": \"\\\"kg\\\"\",\n    \"default_cost\": 45,\n    \"is_active\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "PATCH · Update inventory",
+                            "request": {
+                                "method": "PATCH",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/inventory/inventories/{inventory}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "inventory",
+                                        "inventories",
+                                        "{inventory}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Rename an inventory, change its code, owning branch, or allow_negative_stock flag.\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"code\": \"مثال\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"allow_negative_stock\": true\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -14250,7 +14788,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/movements?ingredient_id=%7B%7Bingredient_id%7D%7D&branch_id=%7B%7Bbranch_id%7D%7D&type=purchase&per_page=25&page=1",
+                                    "raw": "{{base_url}}/inventory/movements?ingredient_id=%7B%7Bingredient_id%7D%7D&branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1&type=purchase&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -14267,6 +14805,11 @@
                                         {
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "inventory_id",
+                                            "value": "1",
                                             "description": "nullable, integer"
                                         },
                                         {
@@ -14339,7 +14882,7 @@
                                 "description": "Store — inventory/movements\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"type\": \"purchase\",\n    \"quantity\": 2,\n    \"unit_cost\": 45,\n    \"notes\": \"بدون بصل\",\n    \"direction\": \"in\"\n}",
+                                    "raw": "{\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"branch_id\": \"{{branch_id}}\",\n    \"inventory_id\": 1,\n    \"type\": \"purchase\",\n    \"quantity\": 2,\n    \"unit_cost\": 45,\n    \"notes\": \"بدون بصل\",\n    \"direction\": \"in\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -14391,7 +14934,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/stock-counts?branch_id=%7B%7Bbranch_id%7D%7D&status=%D9%85%D8%AB%D8%A7%D9%84&per_page=25&page=1",
+                                    "raw": "{{base_url}}/inventory/stock-counts?branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1&status=%D9%85%D8%AB%D8%A7%D9%84&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -14403,6 +14946,11 @@
                                         {
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "inventory_id",
+                                            "value": "1",
                                             "description": "nullable, integer"
                                         },
                                         {
@@ -14526,7 +15074,7 @@
                                 "description": "Store — inventory/stock-counts\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"notes\": \"بدون بصل\"\n}",
+                                    "raw": "{\n    \"inventory_id\": 1,\n    \"branch_id\": \"{{branch_id}}\",\n    \"notes\": \"بدون بصل\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -14946,7 +15494,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/purchase-orders?status=%D9%85%D8%AB%D8%A7%D9%84&per_page=25&page=1",
+                                    "raw": "{{base_url}}/inventory/purchase-orders?status=%D9%85%D8%AB%D8%A7%D9%84&inventory_id=1&branch_id=%7B%7Bbranch_id%7D%7D&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -14959,6 +15507,16 @@
                                             "key": "status",
                                             "value": "مثال",
                                             "description": "nullable, string, max:50"
+                                        },
+                                        {
+                                            "key": "inventory_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "branch_id",
+                                            "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
                                         },
                                         {
                                             "key": "per_page",
@@ -15178,7 +15736,7 @@
                                 "description": "Create a draft purchase order for a supplier.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"supplier_id\": \"{{supplier_id}}\",\n    \"notes\": \"بدون بصل\",\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ]\n}",
+                                    "raw": "{\n    \"inventory_id\": 1,\n    \"branch_id\": \"{{branch_id}}\",\n    \"supplier_id\": \"{{supplier_id}}\",\n    \"notes\": \"بدون بصل\",\n    \"items\": [\n        {\n            \"ingredient_id\": 1,\n            \"quantity\": 5,\n            \"unit_cost\": 12.5\n        },\n        {\n            \"ingredient_id\": 2,\n            \"quantity\": 2,\n            \"unit_cost\": 8\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -15550,7 +16108,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/inventory/transfers?branch_id=%7B%7Bbranch_id%7D%7D&status=pending",
+                                    "raw": "{{base_url}}/inventory/transfers?branch_id=%7B%7Bbranch_id%7D%7D&inventory_id=1&status=pending",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -15565,13 +16123,18 @@
                                             "description": "nullable, integer"
                                         },
                                         {
+                                            "key": "inventory_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
                                             "key": "status",
                                             "value": "pending",
                                             "description": "nullable, in:pending,preparing,in_transit,completed,cancelled"
                                         }
                                     ]
                                 },
-                                "description": "List issue vouchers visible to the authenticated branch. Filter by branch and status: pending, preparing, in_transit, completed, or cancelled.\n\nAuth: Bearer token + tenant header"
+                                "description": "List issue vouchers visible to the user. Filter by inventory_id and status: pending, preparing, in_transit, completed, or cancelled.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -15672,10 +16235,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Restaurant creates an issue voucher asking a warehouse or another branch for ingredients. Status becomes pending. Stock is unchanged.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create an issue voucher between two inventories. Pass from_inventory_id and to_inventory_id (legacy from_branch_id/to_branch_id still accepted). Status becomes pending. Stock is unchanged.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"from_branch_id\": \"{{source_branch_id}}\",\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 2,\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ],\n    \"notes\": \"Replenishment request\"\n}",
+                                    "raw": "{\n    \"from_inventory_id\": 1,\n    \"to_inventory_id\": 1,\n    \"from_branch_id\": \"{{source_branch_id}}\",\n    \"to_branch_id\": \"{{destination_branch_id}}\",\n    \"ingredient_id\": \"{{ingredient_id}}\",\n    \"quantity\": 2,\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ],\n    \"notes\": \"Replenishment request\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -15745,7 +16308,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Cancel a pending or preparing voucher from either side. After dispatch, only the restaurant can reject the shipment; warehouse stock is restored.\n\nAuth: Bearer token + tenant header",
+                                "description": "Cancel a pending or preparing voucher from either side. After dispatch, only the destination can reject the shipment; source stock is restored.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"reason\": \"طلب العميل إلغاء الطلب\"\n}",
@@ -15772,7 +16335,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Warehouse prepares issue voucher",
+                            "name": "POST · Source prepares issue voucher",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -15806,7 +16369,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Warehouse accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.\n\nAuth: Bearer token + tenant header"
+                                "description": "Source inventory accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -15824,7 +16387,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Restaurant accepts goods",
+                            "name": "POST · Destination accepts goods",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -15858,7 +16421,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Restaurant accepts an in-transit shipment. Adds received quantities to restaurant stock and changes status to completed. Omit items to receive all sent quantities.\n\nAuth: Bearer token + tenant header",
+                                "description": "Destination inventory accepts an in-transit shipment. Adds received quantities and changes status to completed. Omit items to receive all sent quantities.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ]\n}",
@@ -15885,7 +16448,7 @@
                             ]
                         },
                         {
-                            "name": "POST · Warehouse dispatches issue voucher",
+                            "name": "POST · Source dispatches issue voucher",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -15919,7 +16482,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Warehouse dispatches a prepared voucher back to the restaurant. Deducts sent quantities from warehouse stock and changes status to in_transit. Omit items to send all requested quantities.\n\nAuth: Bearer token + tenant header",
+                                "description": "Source inventory dispatches a prepared voucher. Deducts sent quantities and changes status to in_transit. Omit items to send all requested quantities.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"items\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 5\n        }\n    ]\n}",
@@ -16670,16 +17233,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Store — admin/tenants\n\nAuth: Admin Bearer token",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"description\": \"مثال\",\n    \"subdomain\": \"nilerestaurant\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_description\": \"مثال\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"plan\": \"starter\",\n    \"status\": \"active\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Store — admin/tenants\n\nAuth: Admin Bearer token"
                             }
                         },
                         {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Suppliers\Models;
 
 use App\Models\User;
-use App\Modules\Tenant\Models\Branch;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Shared\Domain\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +14,7 @@ class PurchaseOrder extends BaseModel
 {
     protected $fillable = [
         'tenant_id',
-        'branch_id',
+        'inventory_id',
         'supplier_id',
         'created_by',
         'received_by_id',
@@ -39,10 +39,10 @@ class PurchaseOrder extends BaseModel
         ];
     }
 
-    /** @return BelongsTo<Branch, $this> */
-    public function branch(): BelongsTo
+    /** @return BelongsTo<Inventory, $this> */
+    public function inventory(): BelongsTo
     {
-        return $this->belongsTo(Branch::class);
+        return $this->belongsTo(Inventory::class);
     }
 
     /** @return BelongsTo<Supplier, $this> */

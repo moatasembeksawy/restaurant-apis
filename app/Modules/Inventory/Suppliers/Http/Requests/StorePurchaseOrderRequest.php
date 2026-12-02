@@ -12,7 +12,8 @@ class StorePurchaseOrderRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'branch_id' => ['required', 'integer'],
+            'inventory_id' => ['required_without:branch_id', 'nullable', 'integer'],
+            'branch_id' => ['required_without:inventory_id', 'nullable', 'integer'],
             'supplier_id' => ['required', 'integer'],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],

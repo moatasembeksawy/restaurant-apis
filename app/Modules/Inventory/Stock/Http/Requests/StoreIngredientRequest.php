@@ -16,6 +16,7 @@ class StoreIngredientRequest extends ApiFormRequest
         return [
             'ingredient_id' => ['nullable', 'integer'],
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
             'name_ar' => ['required_without:ingredient_id', 'nullable', 'string', 'max:100'],
             'name_en' => ['nullable', 'string', 'max:100'],
             'unit' => ['required_without:ingredient_id', 'nullable', Rule::in(Ingredient::UNITS)],

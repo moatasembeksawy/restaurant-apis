@@ -12,7 +12,8 @@ class StoreStockCountRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'branch_id' => ['required', 'integer'],
+            'inventory_id' => ['required_without:branch_id', 'nullable', 'integer'],
+            'branch_id' => ['required_without:inventory_id', 'nullable', 'integer'],
             'notes' => ['nullable', 'string', 'max:255'],
         ];
     }

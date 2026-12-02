@@ -81,15 +81,19 @@ Hub routes live under `/api/v1/hub/*`, outside tenant and Sanctum middleware. Ki
 
 ---
 
+## Inventories
+
+Stock lives in inventories, not branches. An inventory may belong to a branch or stand alone (central warehouse, central kitchen). A branch optionally links `sales_inventory_id`; POS sales deduct from that inventory, or skip stock entirely when unlinked. Several branches may share one inventory. Transfers use `from_inventory_id` / `to_inventory_id`. Older clients may still pass `branch_id` / `from_branch_id` / `to_branch_id`; the API maps those to the branch sales inventory. Plan limit: Pro 3 inventories, Enterprise unlimited.
+
 ## Stock Transfer Lifecycle
 
-An issue voucher (اذن صرف) moves ingredients from a warehouse or source branch to a restaurant:
+An issue voucher (اذن صرف) moves ingredients between inventories:
 
-1. Restaurant creates the voucher: `POST /inventory/transfers` → `pending`. Stock is unchanged.
-2. Warehouse accepts and prepares it: `POST /inventory/transfers/{stockTransfer}/prepare` → `preparing`. Stock is unchanged.
-3. Warehouse dispatches the goods: `POST /inventory/transfers/{stockTransfer}/send` → `in_transit`. Warehouse stock is deducted.
-4. Restaurant accepts: `POST /inventory/transfers/{stockTransfer}/receive` → `completed`. Restaurant stock is increased.
-5. Restaurant (or warehouse, before dispatch) may cancel: `POST /inventory/transfers/{stockTransfer}/cancel`. After dispatch, only the restaurant can reject; sent quantities return to the warehouse.
+1. Destination creates the voucher: `POST /inventory/transfers` → `pending`. Stock is unchanged. Pick the source inventory each time.
+2. Source accepts and prepares it: `POST /inventory/transfers/{stockTransfer}/prepare` → `preparing`. Stock is unchanged.
+3. Source dispatches the goods: `POST /inventory/transfers/{stockTransfer}/send` → `in_transit`. Source stock is deducted.
+4. Destination accepts: `POST /inventory/transfers/{stockTransfer}/receive` → `completed`. Destination stock is increased.
+5. Either side may cancel before dispatch: `POST /inventory/transfers/{stockTransfer}/cancel`. After dispatch, only the destination can reject; sent quantities return to the source.
 
 Send and receive bodies are optional. Omit `items` to accept the full previous-step quantities, or provide lower quantities for partial fulfillment or a receiving shortage. A completed voucher cannot be applied twice.
 
@@ -328,18 +332,10 @@ Login — auth/login
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `email` | `required, email` |
-| `password` | `required, string, min:8` |
-| `device_name` | `nullable, string, max:100` |
+_None_
 
 ```json
-{
-    "email": "owner@nilerestaurant.eg",
-    "password": "SecurePass123!",
-    "device_name": "تابلت الكاشير ١"
-}
+{}
 ```
 
 ---
@@ -375,6 +371,86 @@ Update Password — auth/password
 {
     "current_password": "SecurePass123!",
     "password": "SecurePass123!"
+}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/forgot-password
+
+Forgot Password — auth/phone/forgot-password
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/reset-password
+
+Reset Password — auth/phone/reset-password
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/verification-notification
+
+Send — auth/phone/verification-notification
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/verify
+
+Verify — auth/phone/verify
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `code` | `required, string, regex:/^\d{4,10}$/` |
+
+```json
+{
+    "code": "مثال"
 }
 ```
 
@@ -462,18 +538,10 @@ Store — customers
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `phone` | `required, string, max:20` |
-| `name` | `nullable, string, max:100` |
-| `default_address` | `nullable, string, max:500` |
+_None_
 
 ```json
-{
-    "phone": "+201012345678",
-    "name": "Downtown Branch",
-    "default_address": "مثال"
-}
+{}
 ```
 
 ---
@@ -538,7 +606,7 @@ Add an address for a customer. The district fee is returned for POS to display a
 
 | Parameter | Rules |
 |-----------|-------|
-| `district_id` | `required, integer, exists:districts,id,is_active,"1"` |
+| `district_id` | `required, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
 | `label` | `nullable, string, max:50` |
 | `address` | `required, string, max:500` |
 | `is_default` | `sometimes, boolean` |
@@ -578,7 +646,7 @@ Update — customers/{customer}/addresses/{address}
 
 | Parameter | Rules |
 |-----------|-------|
-| `district_id` | `sometimes, integer, exists:districts,id,is_active,"1"` |
+| `district_id` | `sometimes, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
 | `label` | `nullable, string, max:50` |
 | `address` | `sometimes, string, max:500` |
 | `is_default` | `sometimes, boolean` |
@@ -776,46 +844,7 @@ Place a dine-in or takeaway order from the public QR menu. Item selections use t
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `coupon_code` | `nullable, string, max:50` |
-| `items` | `required, array, min:1` |
-| `items.*.menu_item_id` | `required_without:items.*.package_id, nullable, integer` |
-| `items.*.package_id` | `required_without:items.*.menu_item_id, nullable, integer` |
-| `items.*.quantity` | `required, integer, min:1` |
-| `items.*.notes` | `nullable, string, max:255` |
-| `items.*.menu_item_ids` | `nullable, array` |
-| `items.*.menu_item_ids.*` | `integer` |
-| `items.*.slots` | `nullable, array` |
-| `items.*.selections` | `nullable, array` |
-| `items.*.selections.*.slot_id` | `nullable, integer` |
-| `items.*.selections.*.id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections` | `nullable, array` |
-| `items.*.package_selections.*.slot_id` | `nullable, integer` |
-| `items.*.package_selections.*.id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.package_selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections.*.quantity` | `nullable, integer, min:1` |
-| `items.*.slots.*.slot_id` | `nullable, integer` |
-| `items.*.slots.*.id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_ids` | `nullable, array` |
-| `items.*.slots.*.menu_item_ids.*` | `integer` |
-| `items.*.selections.*.part_id` | `nullable, integer` |
-| `items.*.selections.*.ingredient_id` | `nullable, integer` |
-| `items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
-| `customer_name` | `nullable, string, max:100` |
-| `customer_phone` | `nullable, string, max:20` |
-| `notes` | `nullable, string, max:500` |
-| `table_label` | `nullable, string, max:50` |
-| `fulfillment_type` | `nullable, in:takeaway,delivery` |
-| `delivery_address` | `required_if:fulfillment_type,delivery, nullable, string, max:500` |
+_None_
 
 ```json
 {
@@ -990,7 +1019,7 @@ Weekly — reports/ai-summary
 
 #### `GET` /api/v1/inventory/ingredients
 
-Master ingredients (one row per SKU). Includes each branch stock row, total_stock, and branch_count.
+Master ingredients (one row per SKU). Includes each inventory stock row, total_stock, and inventory_count. Pass inventory_id or legacy branch_id.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
@@ -1003,6 +1032,7 @@ Master ingredients (one row per SKU). Includes each branch stock row, total_stoc
 |-----------|-------|
 | `active` | `nullable, boolean` |
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
 
@@ -1010,7 +1040,7 @@ Master ingredients (one row per SKU). Includes each branch stock row, total_stoc
 
 #### `POST` /api/v1/inventory/ingredients
 
-Create a master ingredient. Pass branch_id to also open stock at that branch.
+Create a master ingredient. Pass inventory_id (or legacy branch_id) to also open stock there.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
@@ -1023,6 +1053,7 @@ Create a master ingredient. Pass branch_id to also open stock at that branch.
 |-----------|-------|
 | `ingredient_id` | `nullable, integer` |
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `name_ar` | `required_without:ingredient_id, nullable, string, max:100` |
 | `name_en` | `nullable, string, max:100` |
 | `unit` | `required_without:ingredient_id, nullable, in:"kg","g","l","ml","piece"` |
@@ -1035,6 +1066,7 @@ Create a master ingredient. Pass branch_id to also open stock at that branch.
 {
     "ingredient_id": "{{ingredient_id}}",
     "branch_id": "{{branch_id}}",
+    "inventory_id": 1,
     "name_ar": "كشري",
     "name_en": "Koshary",
     "unit": "\"kg\"",
@@ -1089,6 +1121,159 @@ Update — inventory/ingredients/{ingredient}
 
 ---
 
+#### `GET` /api/v1/inventory/inventories
+
+List stock locations the user can access. Filter by active or standalone (no owning branch).
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.view`
+- **Plan features:** `inventory`
+- **Path params:** _None_
+
+**Query parameters**
+
+| Parameter | Rules |
+|-----------|-------|
+| `active` | `nullable, boolean` |
+| `standalone` | `nullable, boolean` |
+
+---
+
+#### `POST` /api/v1/inventory/inventories
+
+Create an inventory. Omit branch_id for a standalone warehouse or central kitchen. Counted against the plan max_inventories limit.
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.manage`
+- **Plan features:** `inventory`
+- **Path params:** _None_
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `name` | `required, string, max:100` |
+| `name_ar` | `nullable, string, max:100` |
+| `code` | `nullable, string, max:32` |
+| `branch_id` | `nullable, integer` |
+| `allow_negative_stock` | `sometimes, boolean` |
+
+```json
+{
+    "name": "Downtown Branch",
+    "name_ar": "كشري",
+    "code": "مثال",
+    "branch_id": "{{branch_id}}",
+    "allow_negative_stock": true
+}
+```
+
+---
+
+#### `GET` /api/v1/inventory/inventories/{inventory}
+
+Get one inventory with its owning branch, branches that sell from it, and assigned storekeepers.
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.view`
+- **Plan features:** `inventory`
+- **Path params:** `{inventory}`
+
+---
+
+#### `PATCH` /api/v1/inventory/inventories/{inventory}
+
+Rename an inventory, change its code, owning branch, or allow_negative_stock flag.
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.manage`
+- **Plan features:** `inventory`
+- **Path params:** `{inventory}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `name` | `sometimes, string, max:100` |
+| `name_ar` | `nullable, string, max:100` |
+| `code` | `nullable, string, max:32` |
+| `branch_id` | `nullable, integer` |
+| `allow_negative_stock` | `sometimes, boolean` |
+
+```json
+{
+    "name": "Downtown Branch",
+    "name_ar": "كشري",
+    "code": "مثال",
+    "branch_id": "{{branch_id}}",
+    "allow_negative_stock": true
+}
+```
+
+---
+
+#### `POST` /api/v1/inventory/inventories/{inventory}/activate
+
+Reactivate a previously deactivated inventory (subject to plan limits).
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.manage`
+- **Plan features:** `inventory`
+- **Path params:** `{inventory}`
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/inventory/inventories/{inventory}/deactivate
+
+Deactivate an inventory. Blocked while a branch still sells from it, stock remains, or open transfers/counts/POs exist.
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.manage`
+- **Plan features:** `inventory`
+- **Path params:** `{inventory}`
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `PUT` /api/v1/inventory/inventories/{inventory}/users
+
+Assign storekeepers to this inventory. Storekeepers with no assignments can access every inventory.
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `inventory.manage`
+- **Plan features:** `inventory`
+- **Path params:** `{inventory}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `user_ids` | `present, array` |
+| `user_ids.*` | `integer, distinct` |
+
+```json
+{
+    "user_ids": []
+}
+```
+
+---
+
 #### `GET` /api/v1/inventory/low-stock
 
 Low Stock — inventory/low-stock
@@ -1103,6 +1288,7 @@ Low Stock — inventory/low-stock
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 
 ---
 
@@ -1121,6 +1307,7 @@ Index — inventory/movements
 |-----------|-------|
 | `ingredient_id` | `nullable, integer` |
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `type` | `nullable, in:purchase,waste,sale,adjustment,refund,transfer_in,transfer_out` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
@@ -1142,6 +1329,7 @@ Store — inventory/movements
 |-----------|-------|
 | `ingredient_id` | `required, integer` |
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `type` | `required, in:purchase,waste,adjustment` |
 | `quantity` | `required, numeric, min:0.001` |
 | `unit_cost` | `nullable, numeric, min:0` |
@@ -1152,6 +1340,7 @@ Store — inventory/movements
 {
     "ingredient_id": "{{ingredient_id}}",
     "branch_id": "{{branch_id}}",
+    "inventory_id": 1,
     "type": "purchase",
     "quantity": 2,
     "unit_cost": 45,
@@ -1176,6 +1365,8 @@ Index — inventory/purchase-orders
 | Parameter | Rules |
 |-----------|-------|
 | `status` | `nullable, string, max:50` |
+| `inventory_id` | `nullable, integer` |
+| `branch_id` | `nullable, integer` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
 
@@ -1194,7 +1385,8 @@ Create a draft purchase order for a supplier.
 
 | Parameter | Rules |
 |-----------|-------|
-| `branch_id` | `required, integer` |
+| `inventory_id` | `required_without:branch_id, nullable, integer` |
+| `branch_id` | `required_without:inventory_id, nullable, integer` |
 | `supplier_id` | `required, integer` |
 | `notes` | `nullable, string` |
 | `items` | `required, array, min:1` |
@@ -1204,6 +1396,7 @@ Create a draft purchase order for a supplier.
 
 ```json
 {
+    "inventory_id": 1,
     "branch_id": "{{branch_id}}",
     "supplier_id": "{{supplier_id}}",
     "notes": "بدون بصل",
@@ -1318,7 +1511,7 @@ _None_
 
 #### `GET` /api/v1/inventory/stock
 
-Current quantity per branch. Filter by branch_id or ingredient_id.
+Current quantity per inventory. Filter by inventory_id, legacy branch_id, or ingredient_id.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
@@ -1331,6 +1524,7 @@ Current quantity per branch. Filter by branch_id or ingredient_id.
 |-----------|-------|
 | `ingredient_id` | `nullable, integer` |
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `active` | `nullable, boolean` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
@@ -1339,7 +1533,7 @@ Current quantity per branch. Filter by branch_id or ingredient_id.
 
 #### `POST` /api/v1/inventory/stock
 
-Open existing master ingredient stock at a branch.
+Open existing master ingredient stock in an inventory. Accepts inventory_id or legacy branch_id.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
@@ -1351,7 +1545,8 @@ Open existing master ingredient stock at a branch.
 | Parameter | Rules |
 |-----------|-------|
 | `ingredient_id` | `required, integer` |
-| `branch_id` | `required, integer` |
+| `inventory_id` | `required_without:branch_id, nullable, integer` |
+| `branch_id` | `required_without:inventory_id, nullable, integer` |
 | `current_stock` | `nullable, numeric, min:0` |
 | `reorder_level` | `nullable, numeric, min:0` |
 | `unit_cost` | `nullable, numeric, min:0` |
@@ -1359,6 +1554,7 @@ Open existing master ingredient stock at a branch.
 ```json
 {
     "ingredient_id": "{{ingredient_id}}",
+    "inventory_id": 1,
     "branch_id": "{{branch_id}}",
     "current_stock": 25,
     "reorder_level": 10,
@@ -1382,6 +1578,7 @@ Index — inventory/stock-counts
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `status` | `nullable, string, max:50` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
@@ -1401,11 +1598,13 @@ Store — inventory/stock-counts
 
 | Parameter | Rules |
 |-----------|-------|
-| `branch_id` | `required, integer` |
+| `inventory_id` | `required_without:branch_id, nullable, integer` |
+| `branch_id` | `required_without:inventory_id, nullable, integer` |
 | `notes` | `nullable, string, max:255` |
 
 ```json
 {
+    "inventory_id": 1,
     "branch_id": "{{branch_id}}",
     "notes": "بدون بصل"
 }
@@ -1598,11 +1797,11 @@ Update — inventory/suppliers/{supplier}
 
 #### `GET` /api/v1/inventory/transfers
 
-List issue vouchers visible to the authenticated branch. Filter by branch and status: pending, preparing, in_transit, completed, or cancelled.
+List issue vouchers visible to the user. Filter by inventory_id and status: pending, preparing, in_transit, completed, or cancelled.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** _None_
 
 **Query parameters**
@@ -1610,25 +1809,28 @@ List issue vouchers visible to the authenticated branch. Filter by branch and st
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `inventory_id` | `nullable, integer` |
 | `status` | `nullable, in:pending,preparing,in_transit,completed,cancelled` |
 
 ---
 
 #### `POST` /api/v1/inventory/transfers
 
-Restaurant creates an issue voucher asking a warehouse or another branch for ingredients. Status becomes pending. Stock is unchanged.
+Create an issue voucher between two inventories. Pass from_inventory_id and to_inventory_id (legacy from_branch_id/to_branch_id still accepted). Status becomes pending. Stock is unchanged.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** _None_
 
 **Request body**
 
 | Parameter | Rules |
 |-----------|-------|
-| `from_branch_id` | `required, integer` |
-| `to_branch_id` | `required, integer, different:from_branch_id` |
+| `from_inventory_id` | `required_without:from_branch_id, nullable, integer` |
+| `to_inventory_id` | `required_without:to_branch_id, nullable, integer` |
+| `from_branch_id` | `required_without:from_inventory_id, nullable, integer` |
+| `to_branch_id` | `required_without:to_inventory_id, nullable, integer` |
 | `ingredient_id` | `required_without:items, integer` |
 | `quantity` | `required_without:items, numeric, min:0.001` |
 | `items` | `required_without:ingredient_id, array, min:1` |
@@ -1638,6 +1840,8 @@ Restaurant creates an issue voucher asking a warehouse or another branch for ing
 
 ```json
 {
+    "from_inventory_id": 1,
+    "to_inventory_id": 1,
     "from_branch_id": "{{source_branch_id}}",
     "to_branch_id": "{{destination_branch_id}}",
     "ingredient_id": "{{ingredient_id}}",
@@ -1660,18 +1864,18 @@ Get one issue voucher with requested, sent, and received quantities plus the use
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{stockTransfer}`
 
 ---
 
 #### `POST` /api/v1/inventory/transfers/{stockTransfer}/cancel
 
-Cancel a pending or preparing voucher from either side. After dispatch, only the restaurant can reject the shipment; warehouse stock is restored.
+Cancel a pending or preparing voucher from either side. After dispatch, only the destination can reject the shipment; source stock is restored.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{stockTransfer}`
 
 **Request body**
@@ -1690,11 +1894,11 @@ Cancel a pending or preparing voucher from either side. After dispatch, only the
 
 #### `POST` /api/v1/inventory/transfers/{stockTransfer}/prepare
 
-Warehouse accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.
+Source inventory accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{stockTransfer}`
 
 **Request body**
@@ -1709,11 +1913,11 @@ _None_
 
 #### `POST` /api/v1/inventory/transfers/{stockTransfer}/receive
 
-Restaurant accepts an in-transit shipment. Adds received quantities to restaurant stock and changes status to completed. Omit items to receive all sent quantities.
+Destination inventory accepts an in-transit shipment. Adds received quantities and changes status to completed. Omit items to receive all sent quantities.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{stockTransfer}`
 
 **Request body**
@@ -1739,11 +1943,11 @@ Restaurant accepts an in-transit shipment. Adds received quantities to restauran
 
 #### `POST` /api/v1/inventory/transfers/{stockTransfer}/send
 
-Warehouse dispatches a prepared voucher back to the restaurant. Deducts sent quantities from warehouse stock and changes status to in_transit. Omit items to send all requested quantities.
+Source inventory dispatches a prepared voucher. Deducts sent quantities and changes status to in_transit. Omit items to send all requested quantities.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{stockTransfer}`
 
 **Request body**
@@ -4739,44 +4943,10 @@ Store — admin/tenants
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `restaurant_name` | `required, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `subdomain` | `nullable, string, max:50, alpha_dash` |
-| `locale` | `nullable, in:ar,en` |
-| `owner_name` | `required, string, max:100` |
-| `owner_email` | `required, email, max:255` |
-| `owner_password` | `required, string, min:8, max:100` |
-| `owner_phone` | `nullable, string, max:20` |
-| `branch_name` | `nullable, string, max:100` |
-| `branch_name_ar` | `nullable, string, max:100` |
-| `branch_description` | `nullable, string, max:1000` |
-| `branch_address` | `nullable, string, max:255` |
-| `branch_phone` | `nullable, string, max:20` |
-| `timezone` | `nullable, timezone` |
-| `plan` | `nullable, in:starter,growth,pro,enterprise` |
-| `status` | `nullable, in:active,trial,grace_period,suspended` |
+_None_
 
 ```json
-{
-    "restaurant_name": "مطعم النيل",
-    "description": "مثال",
-    "subdomain": "nilerestaurant",
-    "locale": "ar",
-    "owner_name": "محمد أحمد",
-    "owner_email": "owner@nilerestaurant.eg",
-    "owner_password": "SecurePass123!",
-    "owner_phone": "+201012345678",
-    "branch_name": "فرع وسط البلد",
-    "branch_name_ar": "فرع وسط البلد",
-    "branch_description": "مثال",
-    "branch_address": "شارع قصر النيل، وسط البلد، القاهرة",
-    "branch_phone": "+201012345678",
-    "timezone": "Africa/Cairo",
-    "plan": "starter",
-    "status": "active"
-}
+{}
 ```
 
 ---
@@ -5039,6 +5209,7 @@ Update — branches/{branch}
 | `phone` | `nullable, string, max:20` |
 | `timezone` | `nullable, timezone` |
 | `is_active` | `sometimes, boolean` |
+| `sales_inventory_id` | `nullable, integer` |
 | `tax_rate` | `nullable, numeric, min:0, max:100` |
 | `tax_rate_applies_to` | `nullable, array` |
 | `tax_rate_applies_to.*` | `in:dine_in,takeaway,delivery` |
@@ -5055,6 +5226,7 @@ Update — branches/{branch}
     "phone": "+201012345678",
     "timezone": "Africa/Cairo",
     "is_active": true,
+    "sales_inventory_id": 1,
     "tax_rate": 14,
     "tax_rate_applies_to": [
         "dine_in",
@@ -5161,7 +5333,7 @@ Close the trading day after every shift is clocked out and every order is paid, 
 
 #### `GET` /api/v1/business-days/{businessDay}/remaining-stock
 
-List remaining ingredient quantities for the business day. After close this returns the frozen remaining snapshot.
+List remaining ingredient quantities in the branch sales inventory. After close this returns the frozen remaining snapshot.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `business_days.view`
@@ -5172,7 +5344,7 @@ List remaining ingredient quantities for the business day. After close this retu
 
 #### `GET` /api/v1/business-days/{businessDay}/report
 
-Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned to main inventory. After close this returns the frozen summary.
+Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned. For a shared sales inventory, includes consumption_by_branch. After close this returns the frozen summary.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `business_days.view`
@@ -5183,18 +5355,19 @@ Live day report while open: orders, payments by method, sold items, shifts, rema
 
 #### `POST` /api/v1/business-days/{businessDay}/return-stock
 
-Send leftover kitchen stock back to main inventory. Pass items, or return_remaining=true to send every remaining quantity. Requires a warehouse/HQ branch and the multi-branch plan.
+Send leftover stock from the branch sales inventory to another inventory. Pass to_inventory_id (or legacy to_branch_id), plus items or return_remaining=true. Shared inventories return the whole balance.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `business_days.manage`
-- **Plan features:** `inventory`, `multi_branch`
+- **Plan features:** `inventory`
 - **Path params:** `{businessDay}`
 
 **Request body**
 
 | Parameter | Rules |
 |-----------|-------|
-| `to_branch_id` | `nullable, integer, exists:branches,id` |
+| `to_inventory_id` | `required_without:to_branch_id, nullable, integer` |
+| `to_branch_id` | `nullable, integer` |
 | `return_remaining` | `nullable, boolean` |
 | `items` | `required_without:return_remaining, array, min:1` |
 | `items.*.ingredient_id` | `required, integer, distinct, exists:ingredients,id` |
@@ -5203,6 +5376,7 @@ Send leftover kitchen stock back to main inventory. Pass items, or return_remain
 
 ```json
 {
+    "to_inventory_id": 1,
     "to_branch_id": "{{destination_branch_id}}",
     "return_remaining": true,
     "items": [
@@ -5225,7 +5399,7 @@ Send leftover kitchen stock back to main inventory. Pass items, or return_remain
 
 #### `POST` /api/v1/business-days/{businessDay}/waste
 
-Record wasted ingredients against the open business day and deduct them from branch stock.
+Record wasted ingredients against the open business day and deduct them from the branch sales inventory.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `business_days.manage`
@@ -5793,7 +5967,7 @@ List delivery districts and their fees for a branch. Pass branch_id (defaults to
 
 | Parameter | Rules |
 |-----------|-------|
-| `branch_id` | `nullable, integer, exists:branches,id` |
+| `branch_id` | `nullable, integer, exists:branches,id,tenant_id,"0"` |
 | `is_active` | `nullable, boolean` |
 
 ---
@@ -6371,42 +6545,10 @@ Self-service restaurant onboarding. Creates tenant, owner account, and default b
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `restaurant_name` | `required, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `subdomain` | `nullable, string, max:50, alpha_dash` |
-| `locale` | `nullable, in:ar,en` |
-| `owner_name` | `required, string, max:100` |
-| `owner_email` | `required, email, max:255` |
-| `owner_password` | `required, string, min:8, max:100` |
-| `owner_phone` | `nullable, string, max:20` |
-| `branch_name` | `nullable, string, max:100` |
-| `branch_name_ar` | `nullable, string, max:100` |
-| `branch_description` | `nullable, string, max:1000` |
-| `branch_address` | `nullable, string, max:255` |
-| `branch_phone` | `nullable, string, max:20` |
-| `timezone` | `nullable, timezone` |
-| `kitchen_device_secret` | `nullable, string, min:8, max:64` |
+_None_
 
 ```json
-{
-    "restaurant_name": "مطعم النيل",
-    "description": "مثال",
-    "subdomain": "nilerestaurant",
-    "locale": "ar",
-    "owner_name": "محمد أحمد",
-    "owner_email": "owner@nilerestaurant.eg",
-    "owner_password": "SecurePass123!",
-    "owner_phone": "+201012345678",
-    "branch_name": "فرع وسط البلد",
-    "branch_name_ar": "فرع وسط البلد",
-    "branch_description": "مثال",
-    "branch_address": "شارع قصر النيل، وسط البلد، القاهرة",
-    "branch_phone": "+201012345678",
-    "timezone": "Africa/Cairo",
-    "kitchen_device_secret": "kitchen-secret-12345678"
-}
+{}
 ```
 
 ---

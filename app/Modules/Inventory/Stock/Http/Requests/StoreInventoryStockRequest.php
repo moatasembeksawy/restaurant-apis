@@ -13,7 +13,8 @@ class StoreInventoryStockRequest extends ApiFormRequest
     {
         return [
             'ingredient_id' => ['required', 'integer'],
-            'branch_id' => ['required', 'integer'],
+            'inventory_id' => ['required_without:branch_id', 'nullable', 'integer'],
+            'branch_id' => ['required_without:inventory_id', 'nullable', 'integer'],
             'current_stock' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
             'unit_cost' => ['nullable', 'numeric', 'min:0'],

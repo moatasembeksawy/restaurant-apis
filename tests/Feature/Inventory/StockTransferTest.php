@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\InventoryStock;
 use App\Modules\Inventory\Stock\Models\StockMovement;
 use App\Modules\Inventory\Stock\Models\StockTransfer;
@@ -33,7 +34,7 @@ beforeEach(function (): void {
 
     $this->source = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->warehouse->id,
+        'inventory_id' => $this->warehouse->sales_inventory_id,
         'ingredient_id' => $this->ingredient->id,
         'current_stock' => 20,
         'unit_cost' => 10,
@@ -41,7 +42,7 @@ beforeEach(function (): void {
 
     $this->target = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->restaurant->id,
+        'inventory_id' => $this->restaurant->sales_inventory_id,
         'ingredient_id' => $this->ingredient->id,
         'current_stock' => 5,
         'unit_cost' => 4,
@@ -55,8 +56,8 @@ function requestIssueVoucher(mixed $test, float $quantity = 4): int
 {
     return $test->withToken($test->token)
         ->postJson('/api/v1/inventory/transfers', [
-            'from_branch_id' => $test->warehouse->id,
-            'to_branch_id' => $test->restaurant->id,
+            'from_inventory_id' => $test->warehouse->sales_inventory_id,
+            'to_inventory_id' => $test->restaurant->sales_inventory_id,
             'ingredient_id' => $test->source->ingredient_id,
             'quantity' => $quantity,
         ])
@@ -66,8 +67,8 @@ function requestIssueVoucher(mixed $test, float $quantity = 4): int
 
 it('lists stock transfers', function (): void {
     StockTransfer::create([
-        'from_branch_id' => $this->warehouse->id,
-        'to_branch_id' => $this->restaurant->id,
+        'from_inventory_id' => $this->warehouse->sales_inventory_id,
+        'to_inventory_id' => $this->restaurant->sales_inventory_id,
         'user_id' => $this->manager->id,
         'status' => 'completed',
     ]);
@@ -75,17 +76,17 @@ it('lists stock transfers', function (): void {
     $this->withToken($this->token)
         ->getJson('/api/v1/inventory/transfers?status=completed')
         ->assertOk()
-        ->assertJsonPath('data.0.from_branch_id', $this->warehouse->id)
-        ->assertJsonPath('data.0.to_branch_id', $this->restaurant->id)
-        ->assertJsonPath('data.0.from_branch.name', $this->warehouse->name)
+        ->assertJsonPath('data.0.from_inventory_id', $this->warehouse->sales_inventory_id)
+        ->assertJsonPath('data.0.to_inventory_id', $this->restaurant->sales_inventory_id)
+        ->assertJsonPath('data.0.from_inventory.name', $this->warehouse->name)
         ->assertJsonPath('data.0.status', 'completed');
 });
 
 it('creates an issue voucher without moving stock', function (): void {
     $this->withToken($this->token)
         ->postJson('/api/v1/inventory/transfers', [
-            'from_branch_id' => $this->warehouse->id,
-            'to_branch_id' => $this->restaurant->id,
+            'from_inventory_id' => $this->warehouse->sales_inventory_id,
+            'to_inventory_id' => $this->restaurant->sales_inventory_id,
             'ingredient_id' => $this->source->ingredient_id,
             'quantity' => 4,
         ])
@@ -170,7 +171,7 @@ it('opens restaurant stock when the ingredient is received there for the first t
         ->postJson("/api/v1/inventory/transfers/{$transferId}/prepare")
         ->assertOk();
 
-    expect(InventoryStock::query()->where('branch_id', $this->restaurant->id)->count())->toBe(0);
+    expect(InventoryStock::query()->where('inventory_id', $this->restaurant->sales_inventory_id)->count())->toBe(0);
 
     $this->withToken($this->token)
         ->postJson("/api/v1/inventory/transfers/{$transferId}/send")
@@ -181,7 +182,7 @@ it('opens restaurant stock when the ingredient is received there for the first t
         ->assertOk()
         ->assertJsonPath('data.status', 'completed');
 
-    $destination = InventoryStock::query()->where('branch_id', $this->restaurant->id)->first();
+    $destination = InventoryStock::query()->where('inventory_id', $this->restaurant->sales_inventory_id)->first();
 
     expect($destination)->not->toBeNull();
     expect((float) $destination->current_stock)->toBe(2.0);
@@ -334,14 +335,105 @@ it('lets the restaurant request and the warehouse prepare, send, then wait for r
     expect((float) $this->target->fresh()->current_stock)->toBe(7.0);
 });
 
-it('blocks transfers on pro plan', function (): void {
-    $this->tenant->update(['plan' => 'pro']);
-    app()->instance('tenant', $this->tenant->fresh());
+it('still accepts branch ids and maps them to the branches linked inventories', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/inventory/transfers', [
+            'from_branch_id' => $this->warehouse->id,
+            'to_branch_id' => $this->restaurant->id,
+            'ingredient_id' => $this->source->ingredient_id,
+            'quantity' => 1,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.from_inventory_id', $this->warehouse->sales_inventory_id)
+        ->assertJsonPath('data.to_inventory_id', $this->restaurant->sales_inventory_id);
+});
+
+it('rejects branch ids for a branch that is not linked to an inventory', function (): void {
+    $this->restaurant->update(['sales_inventory_id' => null]);
 
     $this->withToken($this->token)
         ->postJson('/api/v1/inventory/transfers', [
             'from_branch_id' => $this->warehouse->id,
             'to_branch_id' => $this->restaurant->id,
+            'ingredient_id' => $this->source->ingredient_id,
+            'quantity' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.message', 'This branch is not linked to an inventory.');
+});
+
+it('moves stock from a standalone warehouse handled by an assigned storekeeper', function (): void {
+    $central = Inventory::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Central store']);
+    $centralStock = InventoryStock::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'inventory_id' => $central->id,
+        'ingredient_id' => $this->ingredient->id,
+        'current_stock' => 30,
+        'unit_cost' => 10,
+    ]);
+
+    $storekeeper = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => null,
+        'role' => 'storekeeper',
+        'is_active' => true,
+    ]);
+    $storekeeper->givePermissionTo(['inventory.view', 'inventory.manage']);
+    $storekeeper->inventories()->attach($central->id);
+    $storekeeperToken = $storekeeper->createToken('test')->plainTextToken;
+
+    $as = function (string $token) {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($token);
+    };
+
+    $transferId = $as($this->token)
+        ->postJson('/api/v1/inventory/transfers', [
+            'from_inventory_id' => $central->id,
+            'to_inventory_id' => $this->restaurant->sales_inventory_id,
+            'ingredient_id' => $this->ingredient->id,
+            'quantity' => 6,
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    $as($storekeeperToken)->postJson("/api/v1/inventory/transfers/{$transferId}/prepare")->assertOk();
+    $as($storekeeperToken)->postJson("/api/v1/inventory/transfers/{$transferId}/send")->assertOk();
+    $as($storekeeperToken)
+        ->postJson("/api/v1/inventory/transfers/{$transferId}/receive")
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'INVENTORY_ACCESS_DENIED');
+
+    $as($this->token)->postJson("/api/v1/inventory/transfers/{$transferId}/receive")->assertOk();
+
+    expect((float) $centralStock->fresh()->current_stock)->toBe(24.0);
+    expect((float) $this->target->fresh()->current_stock)->toBe(11.0);
+
+    $movement = StockMovement::query()->where('type', 'transfer_out')->first();
+    expect($movement->inventory_id)->toBe($central->id);
+    expect($movement->branch_id)->toBeNull();
+
+    $as($storekeeperToken)
+        ->getJson('/api/v1/inventory/stock?inventory_id='.$this->restaurant->sales_inventory_id)
+        ->assertForbidden();
+});
+
+it('allows transfers on a single-branch pro tenant with a separate warehouse', function (): void {
+    $this->tenant->update(['plan' => 'pro']);
+    app()->instance('tenant', $this->tenant->fresh());
+
+    requestIssueVoucher($this, 1);
+});
+
+it('blocks transfers on plans without inventory', function (): void {
+    $this->tenant->update(['plan' => 'growth']);
+    app()->instance('tenant', $this->tenant->fresh());
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/inventory/transfers', [
+            'from_inventory_id' => $this->warehouse->sales_inventory_id,
+            'to_inventory_id' => $this->restaurant->sales_inventory_id,
             'ingredient_id' => $this->source->ingredient_id,
             'quantity' => 1,
         ])

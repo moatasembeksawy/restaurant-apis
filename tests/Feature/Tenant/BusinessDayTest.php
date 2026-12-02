@@ -51,14 +51,14 @@ beforeEach(function (): void {
 
     $this->stock = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 10,
         'unit_cost' => 4,
     ]);
 
     InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->warehouse->id,
+        'inventory_id' => $this->warehouse->sales_inventory_id,
         'ingredient_id' => $this->stock->ingredient_id,
         'current_stock' => 50,
         'unit_cost' => 4,
@@ -245,12 +245,14 @@ it('returns remaining stock to the main warehouse', function (): void {
 
     $this->withToken($this->managerToken)
         ->postJson("/api/v1/business-days/{$dayId}/return-stock", [
-            'to_branch_id' => $this->warehouse->id,
+            'to_inventory_id' => $this->warehouse->sales_inventory_id,
             'return_remaining' => true,
         ])
         ->assertCreated()
         ->assertJsonPath('data.status', 'in_transit')
-        ->assertJsonPath('data.to_branch_id', $this->warehouse->id);
+        ->assertJsonPath('data.from_inventory_id', $this->branch->sales_inventory_id)
+        ->assertJsonPath('data.to_inventory_id', $this->warehouse->sales_inventory_id)
+        ->assertJsonPath('data.business_day_id', $dayId);
 
     expect((float) $this->stock->fresh()->current_stock)->toBe(0.0);
 

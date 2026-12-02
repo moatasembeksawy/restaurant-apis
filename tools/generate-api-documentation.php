@@ -415,17 +415,24 @@ const DESCRIPTION_OVERRIDES = [
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@markItemReady' => 'Kitchen marks a line done. Writes order.item_ready onto the LAN log so POS updates immediately.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@cloudSync' => 'Upload pending hub operations to POST /offline/sync when the internet returns. Same as php artisan pos:hub:sync.',
     'App\\Modules\\POS\\Billing\\Http\\Controllers\\PaymentController@settle' => 'Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\IngredientController@index' => 'Master ingredients (one row per SKU). Includes each branch stock row, total_stock, and branch_count.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\IngredientController@store' => 'Create a master ingredient. Pass branch_id to also open stock at that branch.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryStockController@index' => 'Current quantity per branch. Filter by branch_id or ingredient_id.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryStockController@store' => 'Open existing master ingredient stock at a branch.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@index' => 'List issue vouchers visible to the authenticated branch. Filter by branch and status: pending, preparing, in_transit, completed, or cancelled.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@store' => 'Restaurant creates an issue voucher asking a warehouse or another branch for ingredients. Status becomes pending. Stock is unchanged.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@index' => 'List stock locations the user can access. Filter by active or standalone (no owning branch).',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@store' => 'Create an inventory. Omit branch_id for a standalone warehouse or central kitchen. Counted against the plan max_inventories limit.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@show' => 'Get one inventory with its owning branch, branches that sell from it, and assigned storekeepers.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@update' => 'Rename an inventory, change its code, owning branch, or allow_negative_stock flag.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@deactivate' => 'Deactivate an inventory. Blocked while a branch still sells from it, stock remains, or open transfers/counts/POs exist.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@activate' => 'Reactivate a previously deactivated inventory (subject to plan limits).',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@syncUsers' => 'Assign storekeepers to this inventory. Storekeepers with no assignments can access every inventory.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\IngredientController@index' => 'Master ingredients (one row per SKU). Includes each inventory stock row, total_stock, and inventory_count. Pass inventory_id or legacy branch_id.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\IngredientController@store' => 'Create a master ingredient. Pass inventory_id (or legacy branch_id) to also open stock there.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryStockController@index' => 'Current quantity per inventory. Filter by inventory_id, legacy branch_id, or ingredient_id.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryStockController@store' => 'Open existing master ingredient stock in an inventory. Accepts inventory_id or legacy branch_id.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@index' => 'List issue vouchers visible to the user. Filter by inventory_id and status: pending, preparing, in_transit, completed, or cancelled.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@store' => 'Create an issue voucher between two inventories. Pass from_inventory_id and to_inventory_id (legacy from_branch_id/to_branch_id still accepted). Status becomes pending. Stock is unchanged.',
     'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@show' => 'Get one issue voucher with requested, sent, and received quantities plus the users and timestamps for each lifecycle step.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@prepare' => 'Warehouse accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@send' => 'Warehouse dispatches a prepared voucher back to the restaurant. Deducts sent quantities from warehouse stock and changes status to in_transit. Omit items to send all requested quantities.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@receive' => 'Restaurant accepts an in-transit shipment. Adds received quantities to restaurant stock and changes status to completed. Omit items to receive all sent quantities.',
-    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@cancel' => 'Cancel a pending or preparing voucher from either side. After dispatch, only the restaurant can reject the shipment; warehouse stock is restored.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@prepare' => 'Source inventory accepts a pending voucher and starts preparing the goods. Status becomes preparing. Stock is unchanged.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@send' => 'Source inventory dispatches a prepared voucher. Deducts sent quantities and changes status to in_transit. Omit items to send all requested quantities.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@receive' => 'Destination inventory accepts an in-transit shipment. Adds received quantities and changes status to completed. Omit items to receive all sent quantities.',
+    'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@cancel' => 'Cancel a pending or preparing voucher from either side. After dispatch, only the destination can reject the shipment; source stock is restored.',
     'App\\Modules\\Tenant\\Http\\Controllers\\TenantSettingsController@verifyDomain' => 'Verify custom domain DNS configuration for white-label access.',
     'App\\Modules\\Tenant\\Http\\Controllers\\TenantSettingsController@uploadLogo' => 'Upload the restaurant logo shown in tenant settings and on the public QR menu.',
     'App\\Modules\\Tenant\\Http\\Controllers\\TenantSettingsController@deleteLogo' => 'Remove the restaurant logo.',
@@ -440,10 +447,10 @@ const DESCRIPTION_OVERRIDES = [
     'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@show' => 'Get one business day, including opening stock and the frozen closing summary after close.',
     'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@open' => 'Open a trading day for a branch. Captures opening ingredient stock and resets daily order numbers to 1. Only one open day is allowed per branch.',
     'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@close' => 'Close the trading day after every shift is clocked out and every order is paid, refunded, or cancelled. Freezes the sales, payment, shift, and inventory report.',
-    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@report' => 'Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned to main inventory. After close this returns the frozen summary.',
-    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@remainingStock' => 'List remaining ingredient quantities for the business day. After close this returns the frozen remaining snapshot.',
-    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@waste' => 'Record wasted ingredients against the open business day and deduct them from branch stock.',
-    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@returnStock' => 'Send leftover kitchen stock back to main inventory. Pass items, or return_remaining=true to send every remaining quantity. Requires a warehouse/HQ branch and the multi-branch plan.',
+    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@report' => 'Live day report while open: orders, payments by method, sold items, shifts, remaining ingredients, waste, and stock returned. For a shared sales inventory, includes consumption_by_branch. After close this returns the frozen summary.',
+    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@remainingStock' => 'List remaining ingredient quantities in the branch sales inventory. After close this returns the frozen remaining snapshot.',
+    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@waste' => 'Record wasted ingredients against the open business day and deduct them from the branch sales inventory.',
+    'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@returnStock' => 'Send leftover stock from the branch sales inventory to another inventory. Pass to_inventory_id (or legacy to_branch_id), plus items or return_remaining=true. Shared inventories return the whole balance.',
     'App\\Modules\\Inventory\\Suppliers\\Http\\Controllers\\PurchaseOrderController@store' => 'Create a draft purchase order for a supplier.',
     'App\\Modules\\Inventory\\Suppliers\\Http\\Controllers\\PurchaseOrderController@submit' => 'Submit purchase order to supplier for fulfillment.',
     'App\\Modules\\Inventory\\Suppliers\\Http\\Controllers\\PurchaseOrderController@print' => 'Return base64-encoded ESC/POS bytes for printing the purchase list before buying.',
@@ -1135,15 +1142,19 @@ Hub routes live under `/api/v1/hub/*`, outside tenant and Sanctum middleware. Ki
 
 ---
 
+## Inventories
+
+Stock lives in inventories, not branches. An inventory may belong to a branch or stand alone (central warehouse, central kitchen). A branch optionally links `sales_inventory_id`; POS sales deduct from that inventory, or skip stock entirely when unlinked. Several branches may share one inventory. Transfers use `from_inventory_id` / `to_inventory_id`. Older clients may still pass `branch_id` / `from_branch_id` / `to_branch_id`; the API maps those to the branch sales inventory. Plan limit: Pro 3 inventories, Enterprise unlimited.
+
 ## Stock Transfer Lifecycle
 
-An issue voucher (اذن صرف) moves ingredients from a warehouse or source branch to a restaurant:
+An issue voucher (اذن صرف) moves ingredients between inventories:
 
-1. Restaurant creates the voucher: `POST /inventory/transfers` → `pending`. Stock is unchanged.
-2. Warehouse accepts and prepares it: `POST /inventory/transfers/{stockTransfer}/prepare` → `preparing`. Stock is unchanged.
-3. Warehouse dispatches the goods: `POST /inventory/transfers/{stockTransfer}/send` → `in_transit`. Warehouse stock is deducted.
-4. Restaurant accepts: `POST /inventory/transfers/{stockTransfer}/receive` → `completed`. Restaurant stock is increased.
-5. Restaurant (or warehouse, before dispatch) may cancel: `POST /inventory/transfers/{stockTransfer}/cancel`. After dispatch, only the restaurant can reject; sent quantities return to the warehouse.
+1. Destination creates the voucher: `POST /inventory/transfers` → `pending`. Stock is unchanged. Pick the source inventory each time.
+2. Source accepts and prepares it: `POST /inventory/transfers/{stockTransfer}/prepare` → `preparing`. Stock is unchanged.
+3. Source dispatches the goods: `POST /inventory/transfers/{stockTransfer}/send` → `in_transit`. Source stock is deducted.
+4. Destination accepts: `POST /inventory/transfers/{stockTransfer}/receive` → `completed`. Destination stock is increased.
+5. Either side may cancel before dispatch: `POST /inventory/transfers/{stockTransfer}/cancel`. After dispatch, only the destination can reject; sent quantities return to the source.
 
 Send and receive bodies are optional. Omit `items` to accept the full previous-step quantities, or provide lower quantities for partial fulfillment or a receiving shortage. A completed voucher cannot be applied twice.
 
@@ -1490,12 +1501,19 @@ function postmanRequestDisplayName(array $endpoint): string
         'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderController@updateStatus' => 'Update order status',
         'App\\Modules\\POS\\Billing\\Http\\Controllers\\PaymentController@settle' => 'Settle payment',
         'App\\Modules\\POS\\Billing\\Http\\Controllers\\PaymentController@refund' => 'Refund payment',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@index' => 'List inventories',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@store' => 'Create inventory',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@show' => 'Get inventory',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@update' => 'Update inventory',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@deactivate' => 'Deactivate inventory',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@activate' => 'Activate inventory',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\InventoryController@syncUsers' => 'Assign inventory storekeepers',
         'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@index' => 'List issue vouchers',
         'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@store' => 'Request issue voucher',
         'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@show' => 'Get issue voucher',
-        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@prepare' => 'Warehouse prepares issue voucher',
-        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@send' => 'Warehouse dispatches issue voucher',
-        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@receive' => 'Restaurant accepts goods',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@prepare' => 'Source prepares issue voucher',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@send' => 'Source dispatches issue voucher',
+        'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@receive' => 'Destination accepts goods',
         'App\\Modules\\Inventory\\Stock\\Http\\Controllers\\StockTransferController@cancel' => 'Cancel or reject issue voucher',
         'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@index' => 'List business days',
         'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@current' => 'Get current business day',
@@ -1505,7 +1523,7 @@ function postmanRequestDisplayName(array $endpoint): string
         'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@report' => 'Business day report',
         'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@remainingStock' => 'Remaining ingredients',
         'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@waste' => 'Record waste',
-        'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@returnStock' => 'Return leftover stock to main inventory',
+        'App\\Modules\\Tenant\\BusinessDays\\Http\\Controllers\\BusinessDayController@returnStock' => 'Return leftover stock to another inventory',
     ];
 
     if (isset($labels[$endpoint['action_key']])) {

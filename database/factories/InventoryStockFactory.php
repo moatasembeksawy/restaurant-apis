@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\InventoryStock;
-use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,7 +21,6 @@ class InventoryStockFactory extends Factory
     {
         return [
             'tenant_id' => Tenant::factory(),
-            'branch_id' => Branch::factory(),
             'current_stock' => fake()->randomFloat(3, 1, 100),
             'reorder_level' => 5,
             'unit_cost' => fake()->randomFloat(4, 1, 50),
@@ -32,6 +31,10 @@ class InventoryStockFactory extends Factory
     public function configure(): static
     {
         return $this->afterMaking(function (InventoryStock $stock): void {
+            if (! $stock->inventory_id) {
+                $stock->inventory_id = Inventory::factory()->create(['tenant_id' => $stock->tenant_id])->id;
+            }
+
             if ($stock->ingredient_id) {
                 return;
             }

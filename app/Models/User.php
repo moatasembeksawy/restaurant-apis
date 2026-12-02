@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Modules\Auth\Notifications\VerifyEmailNotification;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use App\Shared\Support\Authorization\RolePermissionService;
@@ -17,6 +18,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -138,6 +140,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** @return BelongsToMany<Inventory, $this> */
+    public function inventories(): BelongsToMany
+    {
+        return $this->belongsToMany(Inventory::class, 'inventory_user')->withTimestamps();
     }
 
     /** @return BelongsTo<Tenant, $this> */

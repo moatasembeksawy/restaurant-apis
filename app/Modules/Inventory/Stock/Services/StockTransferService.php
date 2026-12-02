@@ -9,11 +9,9 @@ use App\Modules\Inventory\Stock\Models\InventoryStock;
 use App\Modules\Inventory\Stock\Models\StockMovement;
 use App\Modules\Inventory\Stock\Models\StockTransfer;
 use App\Modules\Inventory\Stock\Models\StockTransferItem;
-use App\Modules\Tenant\Models\Branch;
-use App\Modules\Tenant\Models\Tenant;
 use App\Shared\Support\Audit\AuditLogger;
-use App\Shared\Support\Authorization\BranchAccess;
-use App\Shared\Support\Authorization\BranchAccessDeniedException;
+use App\Shared\Support\Authorization\InventoryAccess;
+use App\Shared\Support\Authorization\InventoryAccessDeniedException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -24,15 +22,19 @@ class StockTransferService
     public function __construct(
         private readonly StockService $stock,
         private readonly IngredientService $ingredients,
+        private readonly InventoryService $inventories,
     ) {}
 
-    /** @return Collection<int, StockTransfer> */
-    public function list(?int $branchId = null, int $limit = 50, ?string $status = null): Collection
+    /**
+     * @param  list<int>|null  $inventoryIds  Null means every inventory.
+     * @return Collection<int, StockTransfer>
+     */
+    public function list(?array $inventoryIds = null, int $limit = 50, ?string $status = null): Collection
     {
         return StockTransfer::query()
             ->with($this->relations())
-            ->when($branchId, fn ($q, $id) => $q->where(function ($query) use ($id): void {
-                $query->where('from_branch_id', $id)->orWhere('to_branch_id', $id);
+            ->when($inventoryIds !== null, fn ($q) => $q->where(function ($query) use ($inventoryIds): void {
+                $query->whereIn('from_inventory_id', $inventoryIds)->orWhereIn('to_inventory_id', $inventoryIds);
             }))
             ->when($status, fn ($q, $value) => $q->where('status', $value))
             ->latest()
@@ -49,33 +51,64 @@ class StockTransferService
      * @param  list<array{ingredient_id: int, quantity: float|int|string}>  $items
      */
     public function requestTransfer(
-        int $fromBranchId,
-        int $toBranchId,
+        int $fromInventoryId,
+        int $toInventoryId,
         array $items,
         User $user,
         ?string $notes = null,
     ): StockTransfer {
-        /** @var Tenant $tenant */
-        $tenant = app('tenant');
+        InventoryAccess::assertCanAccess($user, $toInventoryId);
 
-        if (! $tenant->hasFeature('multi_branch')) {
-            throw new InvalidArgumentException('Cross-branch transfers require Enterprise plan.');
-        }
+        return $this->createTransfer($fromInventoryId, $toInventoryId, $items, $user, $notes);
+    }
 
-        if ($fromBranchId === $toBranchId) {
-            throw new InvalidArgumentException('Source and destination branches must differ.');
+    /**
+     * Push stock out of an inventory in one step (request, prepare, send). The destination
+     * still confirms receipt. Used when the source starts the movement, e.g. business-day returns.
+     *
+     * @param  list<array{ingredient_id: int, quantity: float|int|string}>  $items
+     */
+    public function dispatchReturn(
+        int $fromInventoryId,
+        int $toInventoryId,
+        array $items,
+        User $user,
+        ?string $notes = null,
+        ?int $businessDayId = null,
+    ): StockTransfer {
+        InventoryAccess::assertCanAccess($user, $fromInventoryId);
+
+        return DB::transaction(function () use ($fromInventoryId, $toInventoryId, $items, $user, $notes, $businessDayId): StockTransfer {
+            $transfer = $this->createTransfer($fromInventoryId, $toInventoryId, $items, $user, $notes, $businessDayId);
+
+            return $this->send($this->prepare($transfer, $user), $user);
+        });
+    }
+
+    /**
+     * @param  list<array{ingredient_id: int, quantity: float|int|string}>  $items
+     */
+    private function createTransfer(
+        int $fromInventoryId,
+        int $toInventoryId,
+        array $items,
+        User $user,
+        ?string $notes = null,
+        ?int $businessDayId = null,
+    ): StockTransfer {
+        if ($fromInventoryId === $toInventoryId) {
+            throw new InvalidArgumentException('Source and destination inventories must differ.');
         }
 
         if ($items === []) {
             throw new InvalidArgumentException('Add at least one transfer line.');
         }
 
-        $this->assertBranch($fromBranchId);
-        $this->assertBranch($toBranchId);
-        BranchAccess::assertCanAccess($user, $toBranchId);
+        $this->inventories->activeOrFail($fromInventoryId);
+        $this->inventories->activeOrFail($toInventoryId);
         $this->assertUniqueIngredients($items);
 
-        return DB::transaction(function () use ($fromBranchId, $toBranchId, $items, $user, $notes): StockTransfer {
+        return DB::transaction(function () use ($fromInventoryId, $toInventoryId, $items, $user, $notes, $businessDayId): StockTransfer {
             foreach ($items as $line) {
                 $quantity = round((float) $line['quantity'], 4);
 
@@ -83,16 +116,17 @@ class StockTransferService
                     throw new InvalidArgumentException('Quantity must be greater than zero.');
                 }
 
-                $source = $this->sourceStock($fromBranchId, (int) $line['ingredient_id']);
+                $source = $this->ingredients->stockIn((int) $line['ingredient_id'], $fromInventoryId);
 
                 if (! $source) {
-                    throw new InvalidArgumentException('Ingredient is not stocked at the source branch.');
+                    throw new InvalidArgumentException('Ingredient is not stocked in the source inventory.');
                 }
             }
 
             $transfer = StockTransfer::create([
-                'from_branch_id' => $fromBranchId,
-                'to_branch_id' => $toBranchId,
+                'from_inventory_id' => $fromInventoryId,
+                'to_inventory_id' => $toInventoryId,
+                'business_day_id' => $businessDayId,
                 'user_id' => $user->id,
                 'status' => StockTransfer::STATUS_PENDING,
                 'notes' => $notes,
@@ -107,8 +141,8 @@ class StockTransferService
             }
 
             AuditLogger::log('inventory.transfer.requested', $transfer, [
-                'from_branch_id' => $fromBranchId,
-                'to_branch_id' => $toBranchId,
+                'from_inventory_id' => $fromInventoryId,
+                'to_inventory_id' => $toInventoryId,
                 'lines' => count($items),
             ]);
 
@@ -118,7 +152,7 @@ class StockTransferService
 
     public function prepare(StockTransfer $transfer, User $user): StockTransfer
     {
-        BranchAccess::assertCanAccess($user, (int) $transfer->from_branch_id);
+        InventoryAccess::assertCanAccess($user, (int) $transfer->from_inventory_id);
 
         return DB::transaction(function () use ($transfer, $user): StockTransfer {
             $transfer = $this->lock($transfer);
@@ -134,8 +168,8 @@ class StockTransferService
             ]);
 
             AuditLogger::log('inventory.transfer.prepared', $transfer, [
-                'from_branch_id' => $transfer->from_branch_id,
-                'to_branch_id' => $transfer->to_branch_id,
+                'from_inventory_id' => $transfer->from_inventory_id,
+                'to_inventory_id' => $transfer->to_inventory_id,
             ]);
 
             return $this->present($transfer);
@@ -147,7 +181,7 @@ class StockTransferService
      */
     public function send(StockTransfer $transfer, User $user, ?array $lines = null): StockTransfer
     {
-        BranchAccess::assertCanAccess($user, (int) $transfer->from_branch_id);
+        InventoryAccess::assertCanAccess($user, (int) $transfer->from_inventory_id);
 
         return DB::transaction(function () use ($transfer, $user, $lines): StockTransfer {
             $transfer = $this->lock($transfer);
@@ -164,10 +198,10 @@ class StockTransferService
 
             foreach ($transfer->items->sortBy('ingredient_id') as $item) {
                 $sentQty = $quantities[(int) $item->ingredient_id];
-                $source = $this->sourceStock((int) $transfer->from_branch_id, (int) $item->ingredient_id);
+                $source = $this->ingredients->stockIn((int) $item->ingredient_id, (int) $transfer->from_inventory_id);
 
                 if (! $source) {
-                    throw new InvalidArgumentException('Ingredient is not stocked at the source branch.');
+                    throw new InvalidArgumentException('Ingredient is not stocked in the source inventory.');
                 }
 
                 if ($sentQty > 0) {
@@ -176,9 +210,8 @@ class StockTransferService
                         type: 'transfer_out',
                         quantity: $sentQty,
                         user: $user,
-                        notes: $transfer->notes ?? "Transfer to branch #{$transfer->to_branch_id}",
+                        notes: $transfer->notes ?? "Transfer to inventory #{$transfer->to_inventory_id}",
                         transfer: $transfer,
-                        branchId: (int) $transfer->from_branch_id,
                     );
                 }
 
@@ -195,8 +228,8 @@ class StockTransferService
             ]);
 
             AuditLogger::log('inventory.transfer.sent', $transfer, [
-                'from_branch_id' => $transfer->from_branch_id,
-                'to_branch_id' => $transfer->to_branch_id,
+                'from_inventory_id' => $transfer->from_inventory_id,
+                'to_inventory_id' => $transfer->to_inventory_id,
             ]);
 
             return $this->present($transfer);
@@ -208,7 +241,7 @@ class StockTransferService
      */
     public function receive(StockTransfer $transfer, User $user, ?array $lines = null): StockTransfer
     {
-        BranchAccess::assertCanAccess($user, (int) $transfer->to_branch_id);
+        InventoryAccess::assertCanAccess($user, (int) $transfer->to_inventory_id);
 
         return DB::transaction(function () use ($transfer, $user, $lines): StockTransfer {
             $transfer = $this->lock($transfer);
@@ -224,7 +257,7 @@ class StockTransferService
                 $unitCost = $item->unit_cost !== null ? (float) $item->unit_cost : null;
 
                 if ($receivedQty > 0) {
-                    $target = $this->destinationStock($transfer, $item, $unitCost);
+                    $target = $this->ingredients->stockInOrOpen((int) $item->ingredient_id, (int) $transfer->to_inventory_id, $unitCost);
 
                     $this->move(
                         stock: $target,
@@ -232,9 +265,8 @@ class StockTransferService
                         quantity: $receivedQty,
                         user: $user,
                         unitCost: $unitCost,
-                        notes: $transfer->notes ?? "Transfer from branch #{$transfer->from_branch_id}",
+                        notes: $transfer->notes ?? "Transfer from inventory #{$transfer->from_inventory_id}",
                         transfer: $transfer,
-                        branchId: (int) $transfer->to_branch_id,
                     );
                 }
 
@@ -248,8 +280,8 @@ class StockTransferService
             ]);
 
             AuditLogger::log('inventory.transfer.received', $transfer, [
-                'from_branch_id' => $transfer->from_branch_id,
-                'to_branch_id' => $transfer->to_branch_id,
+                'from_inventory_id' => $transfer->from_inventory_id,
+                'to_inventory_id' => $transfer->to_inventory_id,
             ]);
 
             return $this->present($transfer);
@@ -258,14 +290,14 @@ class StockTransferService
 
     public function cancel(StockTransfer $transfer, User $user, ?string $reason = null): StockTransfer
     {
-        $fromBranchId = (int) $transfer->from_branch_id;
-        $toBranchId = (int) $transfer->to_branch_id;
+        $fromInventoryId = (int) $transfer->from_inventory_id;
+        $toInventoryId = (int) $transfer->to_inventory_id;
 
-        if (! BranchAccess::canAccess($user, $fromBranchId) && ! BranchAccess::canAccess($user, $toBranchId)) {
-            throw new BranchAccessDeniedException;
+        if (! InventoryAccess::canAccess($user, $fromInventoryId) && ! InventoryAccess::canAccess($user, $toInventoryId)) {
+            throw new InventoryAccessDeniedException;
         }
 
-        return DB::transaction(function () use ($transfer, $user, $reason, $toBranchId): StockTransfer {
+        return DB::transaction(function () use ($transfer, $user, $reason, $toInventoryId): StockTransfer {
             $transfer = $this->lock($transfer);
 
             if (in_array($transfer->status, [StockTransfer::STATUS_COMPLETED, StockTransfer::STATUS_CANCELLED], true)) {
@@ -275,7 +307,7 @@ class StockTransferService
             $previousStatus = $transfer->status;
 
             if ($previousStatus === StockTransfer::STATUS_IN_TRANSIT) {
-                BranchAccess::assertCanAccess($user, $toBranchId);
+                InventoryAccess::assertCanAccess($user, $toInventoryId);
                 $this->returnDispatchedStock($transfer, $user, $reason);
             }
 
@@ -287,8 +319,8 @@ class StockTransferService
             ]);
 
             AuditLogger::log('inventory.transfer.cancelled', $transfer, [
-                'from_branch_id' => $transfer->from_branch_id,
-                'to_branch_id' => $transfer->to_branch_id,
+                'from_inventory_id' => $transfer->from_inventory_id,
+                'to_inventory_id' => $transfer->to_inventory_id,
                 'status_was' => $previousStatus,
             ]);
 
@@ -319,7 +351,6 @@ class StockTransferService
         float $quantity,
         User $user,
         StockTransfer $transfer,
-        int $branchId,
         ?float $unitCost = null,
         ?string $notes = null,
     ): void {
@@ -332,7 +363,6 @@ class StockTransferService
                 unitCost: $unitCost,
                 notes: $notes,
                 reference: $transfer,
-                branchId: $branchId,
             );
         } catch (RuntimeException $e) {
             throw new InvalidArgumentException($e->getMessage());
@@ -354,17 +384,11 @@ class StockTransferService
                 continue;
             }
 
-            $source = $this->sourceStock((int) $transfer->from_branch_id, (int) $item->ingredient_id);
-
-            if (! $source) {
-                $source = $this->ingredients->openAtBranch([
-                    'ingredient_id' => $item->ingredient_id,
-                    'branch_id' => $transfer->from_branch_id,
-                    'current_stock' => 0,
-                    'unit_cost' => $item->unit_cost ?? 0,
-                    'is_active' => true,
-                ]);
-            }
+            $source = $this->ingredients->stockInOrOpen(
+                (int) $item->ingredient_id,
+                (int) $transfer->from_inventory_id,
+                $item->unit_cost !== null ? (float) $item->unit_cost : null,
+            );
 
             $this->move(
                 stock: $source,
@@ -372,38 +396,12 @@ class StockTransferService
                 quantity: $sentQty,
                 user: $user,
                 unitCost: $item->unit_cost !== null ? (float) $item->unit_cost : null,
-                notes: $reason ?? "Restaurant rejected transfer #{$transfer->id}",
+                notes: $reason ?? "Destination rejected transfer #{$transfer->id}",
                 transfer: $transfer,
-                branchId: (int) $transfer->from_branch_id,
             );
 
             $item->update(['received_quantity' => 0]);
         }
-    }
-
-    private function destinationStock(StockTransfer $transfer, StockTransferItem $item, ?float $unitCost): InventoryStock
-    {
-        $target = $this->ingredients->stockAtBranch((int) $item->ingredient_id, (int) $transfer->to_branch_id);
-
-        if ($target) {
-            return $target;
-        }
-
-        return $this->ingredients->openAtBranch([
-            'ingredient_id' => $item->ingredient_id,
-            'branch_id' => $transfer->to_branch_id,
-            'current_stock' => 0,
-            'unit_cost' => $unitCost ?? 0,
-            'is_active' => true,
-        ]);
-    }
-
-    private function sourceStock(int $branchId, int $ingredientId): ?InventoryStock
-    {
-        return InventoryStock::query()
-            ->where('branch_id', $branchId)
-            ->where('ingredient_id', $ingredientId)
-            ->first();
     }
 
     /**
@@ -462,19 +460,12 @@ class StockTransferService
         return round($left, 4) > round($right, 4);
     }
 
-    private function assertBranch(int $branchId): void
-    {
-        if (! Branch::query()->where('id', $branchId)->exists()) {
-            throw new InvalidArgumentException('Invalid branch for this tenant.');
-        }
-    }
-
     /** @return list<string> */
     private function relations(): array
     {
         return [
-            'fromBranch:id,name',
-            'toBranch:id,name',
+            'fromInventory:id,name,name_ar,branch_id',
+            'toInventory:id,name,name_ar,branch_id',
             'items.ingredient',
             'user:id,name',
             'preparedBy:id,name',

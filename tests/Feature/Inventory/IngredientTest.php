@@ -182,14 +182,14 @@ it('lists ingredients with branch stock and a total', function (): void {
 it('returns low stock at a branch', function (): void {
     InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 2,
         'reorder_level' => 10,
     ]);
 
     InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 50,
         'reorder_level' => 10,
     ]);
@@ -204,7 +204,7 @@ it('returns low stock at a branch', function (): void {
 it('records waste movement and reduces stock', function (): void {
     $stock = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 10,
         'reorder_level' => 2,
     ]);

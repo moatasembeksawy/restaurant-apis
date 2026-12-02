@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Stock\Models;
 
 use App\Models\User;
-use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +13,7 @@ class StockCount extends BaseModel
 {
     protected $fillable = [
         'tenant_id',
-        'branch_id',
+        'inventory_id',
         'user_id',
         'status',
         'notes',
@@ -28,9 +27,10 @@ class StockCount extends BaseModel
         ];
     }
 
-    public function branch(): BelongsTo
+    /** @return BelongsTo<Inventory, $this> */
+    public function inventory(): BelongsTo
     {
-        return $this->belongsTo(Branch::class);
+        return $this->belongsTo(Inventory::class);
     }
 
     public function user(): BelongsTo

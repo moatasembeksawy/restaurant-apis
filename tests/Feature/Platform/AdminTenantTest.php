@@ -337,7 +337,7 @@ it('deletes tenant financial data and keeps menu and tables', function (): void 
     $ingredient = Ingredient::factory()->create(['tenant_id' => $this->tenant->id]);
     $purchaseOrder = PurchaseOrder::query()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $branch->id,
+        'inventory_id' => $branch->sales_inventory_id,
         'supplier_id' => $supplier->id,
         'created_by' => $owner->id,
         'status' => 'received',

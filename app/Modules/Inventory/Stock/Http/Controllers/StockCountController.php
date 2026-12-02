@@ -9,10 +9,11 @@ use App\Modules\Inventory\Stock\Http\Requests\StoreStockCountRequest;
 use App\Modules\Inventory\Stock\Http\Requests\UpsertStockCountLineRequest;
 use App\Modules\Inventory\Stock\Http\Resources\StockCountResource;
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\StockCount;
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Inventory\Stock\Services\StockCountService;
-use App\Modules\Tenant\Models\Branch;
-use App\Shared\Support\Authorization\BranchAccess;
+use App\Shared\Support\Authorization\InventoryAccess;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,15 +25,24 @@ use InvalidArgumentException;
  */
 class StockCountController extends Controller
 {
-    public function __construct(private readonly StockCountService $counts) {}
+    public function __construct(
+        private readonly StockCountService $counts,
+        private readonly InventoryService $inventories,
+    ) {}
 
     public function index(IndexStockCountRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
+        try {
+            $inventoryId = $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+        }
+
         $counts = StockCount::query()
-            ->with(['branch:id,name,name_ar', 'user:id,name']);
-        BranchAccess::constrain($counts, $request->user(), $validated['branch_id'] ?? null);
+            ->with(['inventory:id,name,name_ar,branch_id', 'user:id,name']);
+        InventoryAccess::constrain($counts, $request->user(), $inventoryId);
 
         $counts = $counts
             ->when($validated['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -49,8 +59,17 @@ class StockCountController extends Controller
     {
         $validated = $request->validated();
 
-        $branch = Branch::findOrFail($validated['branch_id']);
-        $count = $this->counts->start($branch, $request->user(), $validated['notes'] ?? null);
+        try {
+            $inventoryId = (int) $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+            InventoryAccess::assertCanAccess($request->user(), $inventoryId);
+            $count = $this->counts->start(
+                Inventory::query()->findOrFail($inventoryId),
+                $request->user(),
+                $validated['notes'] ?? null,
+            );
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'STOCK_COUNT_ERROR', 422);
+        }
 
         return ApiResponse::created(new StockCountResource($this->counts->format($count)), 'Stock count started.');
     }

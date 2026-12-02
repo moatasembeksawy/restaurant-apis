@@ -33,7 +33,7 @@ Route::middleware('permission:business_days.manage')->group(function (): void {
     Route::post('business-days/{businessDay}/waste', [BusinessDayController::class, 'waste'])
         ->middleware('feature:waste_log');
     Route::post('business-days/{businessDay}/return-stock', [BusinessDayController::class, 'returnStock'])
-        ->middleware(['feature:inventory', 'feature:multi_branch']);
+        ->middleware('feature:inventory');
 });
 
 Route::middleware('permission:subscription.view')->get('subscription', [SubscriptionController::class, 'show']);

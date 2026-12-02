@@ -12,7 +12,8 @@ class ReturnBusinessDayStockRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'to_branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+            'to_inventory_id' => ['required_without:to_branch_id', 'nullable', 'integer'],
+            'to_branch_id' => ['nullable', 'integer'],
             'return_remaining' => ['nullable', 'boolean'],
             'items' => ['required_without:return_remaining', 'array', 'min:1'],
             'items.*.ingredient_id' => ['required', 'integer', 'distinct', 'exists:ingredients,id'],

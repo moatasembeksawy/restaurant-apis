@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Stock\Models;
 
-use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
 use Database\Factories\InventoryStockFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +39,7 @@ class InventoryStock extends BaseModel
 
     protected $fillable = [
         'tenant_id',
-        'branch_id',
+        'inventory_id',
         'ingredient_id',
         'current_stock',
         'reorder_level',
@@ -58,9 +57,10 @@ class InventoryStock extends BaseModel
         ];
     }
 
-    public function branch(): BelongsTo
+    /** @return BelongsTo<Inventory, $this> */
+    public function inventory(): BelongsTo
     {
-        return $this->belongsTo(Branch::class);
+        return $this->belongsTo(Inventory::class);
     }
 
     /** @return BelongsTo<Ingredient, $this> */
@@ -71,7 +71,8 @@ class InventoryStock extends BaseModel
 
     public function movements(): HasMany
     {
-        return $this->hasMany(StockMovement::class, 'ingredient_id', 'ingredient_id');
+        return $this->hasMany(StockMovement::class, 'ingredient_id', 'ingredient_id')
+            ->where('inventory_id', $this->inventory_id);
     }
 
     public function isLowStock(): bool

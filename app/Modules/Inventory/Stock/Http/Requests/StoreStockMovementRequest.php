@@ -14,6 +14,7 @@ class StoreStockMovementRequest extends ApiFormRequest
         return [
             'ingredient_id' => ['required', 'integer'],
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
             'type' => ['required', 'in:purchase,waste,adjustment'],
             'quantity' => ['required', 'numeric', 'min:0.001'],
             'unit_cost' => ['nullable', 'numeric', 'min:0'],

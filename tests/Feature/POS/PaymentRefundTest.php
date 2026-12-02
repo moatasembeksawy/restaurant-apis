@@ -50,7 +50,7 @@ beforeEach(function (): void {
 
     $this->ingredient = InventoryStock::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
+        'inventory_id' => $this->branch->sales_inventory_id,
         'current_stock' => 10,
     ]);
 

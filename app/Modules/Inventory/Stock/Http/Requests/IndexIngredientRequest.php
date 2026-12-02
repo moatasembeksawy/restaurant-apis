@@ -17,6 +17,7 @@ class IndexIngredientRequest extends ApiFormRequest
         return array_merge([
             'active' => ['nullable', 'boolean'],
             'branch_id' => ['nullable', 'integer'],
+            'inventory_id' => ['nullable', 'integer'],
         ], $this->paginationRules());
     }
 }

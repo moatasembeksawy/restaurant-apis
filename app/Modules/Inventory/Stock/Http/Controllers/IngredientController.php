@@ -11,7 +11,8 @@ use App\Modules\Inventory\Stock\Http\Requests\UpdateIngredientRequest;
 use App\Modules\Inventory\Stock\Http\Resources\IngredientResource;
 use App\Modules\Inventory\Stock\Models\Ingredient;
 use App\Modules\Inventory\Stock\Services\IngredientService;
-use App\Shared\Support\Authorization\BranchAccess;
+use App\Modules\Inventory\Stock\Services\InventoryService;
+use App\Shared\Support\Authorization\InventoryAccess;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
@@ -22,7 +23,10 @@ use InvalidArgumentException;
  */
 class IngredientController extends Controller
 {
-    public function __construct(private readonly IngredientService $ingredients) {}
+    public function __construct(
+        private readonly IngredientService $ingredients,
+        private readonly InventoryService $inventories,
+    ) {}
 
     public function index(IndexIngredientRequest $request): JsonResponse
     {
@@ -30,14 +34,22 @@ class IngredientController extends Controller
         $user = $request->user();
 
         if ($user instanceof User) {
-            $this->ingredients->ensureVisible(
-                branchId: BranchAccess::filterBranchId($user, $validated['branch_id'] ?? null),
-            );
+            try {
+                $inventoryId = $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+            } catch (InvalidArgumentException $e) {
+                return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+            }
+
+            if ($inventoryId !== null) {
+                InventoryAccess::assertCanAccess($user, $inventoryId);
+            }
+
+            $this->ingredients->ensureVisible(inventoryId: $inventoryId);
         }
 
         $items = Ingredient::query()
             ->with([
-                'stocks' => fn ($q) => $q->orderBy('branch_id')->with('branch:id,name,name_ar'),
+                'stocks' => fn ($q) => $q->orderBy('inventory_id')->with('inventory:id,name,name_ar,branch_id'),
             ])
             ->when($validated['active'] ?? null, fn ($q) => $q->where('is_active', true))
             ->orderBy('name_ar')
@@ -51,10 +63,13 @@ class IngredientController extends Controller
         $validated = $request->validated();
 
         try {
-            if (($validated['branch_id'] ?? null) !== null) {
-                $stock = $this->ingredients->openAtBranch($validated);
+            $inventoryId = $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+
+            if ($inventoryId !== null) {
+                InventoryAccess::assertCanAccess($request->user(), $inventoryId);
+                $stock = $this->ingredients->openIn([...$validated, 'inventory_id' => $inventoryId]);
                 $ingredient = $stock->ingredient()->with([
-                    'stocks' => fn ($q) => $q->orderBy('branch_id')->with('branch:id,name,name_ar'),
+                    'stocks' => fn ($q) => $q->orderBy('inventory_id')->with('inventory:id,name,name_ar,branch_id'),
                 ])->firstOrFail();
             } else {
                 $ingredient = $this->ingredients->findOrCreate(
@@ -68,7 +83,7 @@ class IngredientController extends Controller
                 );
                 $this->ingredients->ensureVisible($ingredient);
                 $ingredient->load([
-                    'stocks' => fn ($q) => $q->orderBy('branch_id')->with('branch:id,name,name_ar'),
+                    'stocks' => fn ($q) => $q->orderBy('inventory_id')->with('inventory:id,name,name_ar,branch_id'),
                 ]);
             }
         } catch (InvalidArgumentException $e) {
@@ -82,7 +97,7 @@ class IngredientController extends Controller
     {
         $this->ingredients->ensureVisible($ingredient);
         $ingredient->load([
-            'stocks' => fn ($q) => $q->orderBy('branch_id')->with('branch:id,name,name_ar'),
+            'stocks' => fn ($q) => $q->orderBy('inventory_id')->with('inventory:id,name,name_ar,branch_id'),
         ]);
 
         return ApiResponse::success(new IngredientResource($ingredient));
@@ -92,7 +107,7 @@ class IngredientController extends Controller
     {
         $ingredient = $this->ingredients->updateMaster($ingredient, $request->validated());
         $ingredient->load([
-            'stocks' => fn ($q) => $q->orderBy('branch_id')->with('branch:id,name,name_ar'),
+            'stocks' => fn ($q) => $q->orderBy('inventory_id')->with('inventory:id,name,name_ar,branch_id'),
         ]);
 
         return ApiResponse::success(new IngredientResource($ingredient), 'Ingredient updated.');

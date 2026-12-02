@@ -10,8 +10,9 @@ use App\Modules\Inventory\Stock\Http\Requests\StockTransferLinesRequest;
 use App\Modules\Inventory\Stock\Http\Requests\StoreStockTransferRequest;
 use App\Modules\Inventory\Stock\Http\Resources\StockTransferResource;
 use App\Modules\Inventory\Stock\Models\StockTransfer;
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Inventory\Stock\Services\StockTransferService;
-use App\Shared\Support\Authorization\BranchAccess;
+use App\Shared\Support\Authorization\InventoryAccess;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,20 +20,33 @@ use Illuminate\Routing\Controller;
 use InvalidArgumentException;
 
 /**
- * @group Inventory — Cross-branch Transfers
+ * @group Inventory — Transfers
  */
 class StockTransferController extends Controller
 {
-    public function __construct(private readonly StockTransferService $transfers) {}
+    public function __construct(
+        private readonly StockTransferService $transfers,
+        private readonly InventoryService $inventories,
+    ) {}
 
     public function index(IndexStockTransferRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
+        try {
+            $inventoryId = $this->inventories->resolveId($validated['inventory_id'] ?? null, $validated['branch_id'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVENTORY_ERROR', 422);
+        }
+
+        if ($inventoryId !== null) {
+            InventoryAccess::assertCanAccess($request->user(), $inventoryId);
+        }
+
         return ApiResponse::success(
             StockTransferResource::collection(
                 $this->transfers->list(
-                    branchId: BranchAccess::filterBranchId($request->user(), $validated['branch_id'] ?? null),
+                    inventoryIds: $inventoryId !== null ? [$inventoryId] : InventoryAccess::accessibleIds($request->user()),
                     status: $validated['status'] ?? null,
                 ),
             ),
@@ -50,8 +64,8 @@ class StockTransferController extends Controller
 
         return $this->respond(
             fn () => $this->transfers->requestTransfer(
-                fromBranchId: (int) $validated['from_branch_id'],
-                toBranchId: (int) $validated['to_branch_id'],
+                fromInventoryId: (int) $this->inventories->resolveId($validated['from_inventory_id'] ?? null, $validated['from_branch_id'] ?? null),
+                toInventoryId: (int) $this->inventories->resolveId($validated['to_inventory_id'] ?? null, $validated['to_branch_id'] ?? null),
                 items: $items,
                 user: $request->user(),
                 notes: $validated['notes'] ?? null,

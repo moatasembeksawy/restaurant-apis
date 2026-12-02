@@ -9,6 +9,7 @@ use App\Modules\Inventory\Stock\Models\InventoryStock;
 use App\Modules\Inventory\Stock\Models\StockMovement;
 use App\Modules\Inventory\Stock\Models\StockTransfer;
 use App\Modules\Inventory\Stock\Services\IngredientService;
+use App\Modules\Inventory\Stock\Services\InventoryService;
 use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Inventory\Stock\Services\StockTransferService;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
@@ -27,6 +28,7 @@ class BusinessDayService
         private readonly IngredientService $ingredients,
         private readonly StockService $stock,
         private readonly StockTransferService $transfers,
+        private readonly InventoryService $inventories,
     ) {}
 
     /** @return Collection<int, BusinessDay> */
@@ -191,10 +193,16 @@ class BusinessDayService
             throw new InvalidArgumentException('Waste cannot be added to a closed business day.');
         }
 
-        $stock = $this->ingredients->stockAtBranch($ingredientId, (int) $day->branch_id);
+        $inventoryId = $this->inventories->salesInventoryIdFor((int) $day->branch_id);
+
+        if ($inventoryId === null) {
+            throw new InvalidArgumentException('This branch is not linked to an inventory.');
+        }
+
+        $stock = $this->ingredients->stockIn($ingredientId, $inventoryId);
 
         if (! $stock) {
-            throw new InvalidArgumentException('Ingredient is not stocked at this branch.');
+            throw new InvalidArgumentException('Ingredient is not stocked in this branch inventory.');
         }
 
         try {
@@ -218,7 +226,7 @@ class BusinessDayService
     public function returnStock(
         BusinessDay $day,
         User $user,
-        ?int $toBranchId = null,
+        ?int $toInventoryId = null,
         ?array $items = null,
         bool $returnRemaining = false,
         ?string $notes = null,
@@ -229,14 +237,18 @@ class BusinessDayService
             throw new InvalidArgumentException('Stock cannot be returned from a closed business day.');
         }
 
-        $destinationId = $toBranchId ?? $this->defaultWarehouseBranchId((int) $day->branch_id);
-
-        if ($destinationId === null) {
-            throw new InvalidArgumentException('to_branch_id is required when returning stock to main inventory.');
+        if ($toInventoryId === null) {
+            throw new InvalidArgumentException('to_inventory_id is required when returning stock.');
         }
 
-        if ($destinationId === (int) $day->branch_id) {
-            throw new InvalidArgumentException('Main inventory must be a different branch.');
+        $sourceId = $this->inventories->salesInventoryIdFor((int) $day->branch_id);
+
+        if ($sourceId === null) {
+            throw new InvalidArgumentException('This branch is not linked to an inventory.');
+        }
+
+        if ($toInventoryId === $sourceId) {
+            throw new InvalidArgumentException('Stock must be returned to a different inventory.');
         }
 
         $lines = $items ?? [];
@@ -260,22 +272,27 @@ class BusinessDayService
             );
         }
 
-        $transfer = $this->transfers->requestTransfer(
-            fromBranchId: (int) $day->branch_id,
-            toBranchId: $destinationId,
+        return $this->transfers->dispatchReturn(
+            fromInventoryId: $sourceId,
+            toInventoryId: $toInventoryId,
             items: $lines,
             user: $user,
             notes: $notes ?? "Return from business day #{$day->id}",
+            businessDayId: (int) $day->id,
         );
-
-        return $this->transfers->send($this->transfers->prepare($transfer, $user), $user);
     }
 
     /** @return list<array<string, mixed>> */
     public function stockSnapshot(int $branchId): array
     {
+        $inventoryId = $this->inventories->salesInventoryIdFor($branchId);
+
+        if ($inventoryId === null) {
+            return [];
+        }
+
         return InventoryStock::query()
-            ->where('branch_id', $branchId)
+            ->where('inventory_id', $inventoryId)
             ->where('is_active', true)
             ->with('ingredient:id,name_ar,name_en,unit')
             ->get()
@@ -290,16 +307,6 @@ class BusinessDayService
             ])
             ->values()
             ->all();
-    }
-
-    private function defaultWarehouseBranchId(int $fromBranchId): ?int
-    {
-        $warehouseId = Branch::query()
-            ->where('is_default', true)
-            ->whereKeyNot($fromBranchId)
-            ->value('id');
-
-        return $warehouseId !== null ? (int) $warehouseId : null;
     }
 
     private function activeKey(int $branchId): string

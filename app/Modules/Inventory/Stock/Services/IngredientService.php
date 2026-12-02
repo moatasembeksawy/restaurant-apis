@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Stock\Services;
 
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\Inventory\Stock\Models\Inventory;
 use App\Modules\Inventory\Stock\Models\InventoryStock;
-use App\Modules\Tenant\Models\Branch;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -59,7 +59,7 @@ class IngredientService
 
     /**
      * @param  array{
-     *     branch_id?: int|null,
+     *     inventory_id: int,
      *     ingredient_id?: int|null,
      *     name_ar?: string|null,
      *     name_en?: string|null,
@@ -71,8 +71,14 @@ class IngredientService
      *     is_active?: bool
      * }  $data
      */
-    public function openAtBranch(array $data): InventoryStock
+    public function openIn(array $data): InventoryStock
     {
+        $inventoryId = (int) $data['inventory_id'];
+
+        if (! Inventory::query()->whereKey($inventoryId)->exists()) {
+            throw new InvalidArgumentException('Invalid inventory for this tenant.');
+        }
+
         $unitCost = isset($data['unit_cost']) ? (float) $data['unit_cost'] : null;
         $ingredient = $this->findOrCreate(
             ingredientId: isset($data['ingredient_id']) ? (int) $data['ingredient_id'] : null,
@@ -82,21 +88,8 @@ class IngredientService
             defaultCost: isset($data['default_cost']) ? (float) $data['default_cost'] : $unitCost,
         );
 
-        $branchId = array_key_exists('branch_id', $data) && $data['branch_id'] !== null
-            ? (int) $data['branch_id']
-            : null;
-
-        $alreadyOpen = InventoryStock::query()
-            ->where('ingredient_id', $ingredient->id)
-            ->when(
-                $branchId !== null,
-                fn ($q) => $q->where('branch_id', $branchId),
-                fn ($q) => $q->whereNull('branch_id'),
-            )
-            ->exists();
-
-        if ($alreadyOpen) {
-            throw new InvalidArgumentException('This item already exists at that branch.');
+        if ($this->stockIn($ingredient->id, $inventoryId)) {
+            throw new InvalidArgumentException('This item already exists in that inventory.');
         }
 
         if ($unitCost !== null && (float) $ingredient->default_cost === 0.0) {
@@ -105,7 +98,7 @@ class IngredientService
 
         return InventoryStock::create([
             'ingredient_id' => $ingredient->id,
-            'branch_id' => $branchId,
+            'inventory_id' => $inventoryId,
             'current_stock' => $data['current_stock'] ?? 0,
             'reorder_level' => $data['reorder_level'] ?? 0,
             'unit_cost' => $unitCost ?? $ingredient->default_cost,
@@ -114,16 +107,39 @@ class IngredientService
     }
 
     /**
-     * Open a zero-quantity stock row at every tenant branch that is missing one
-     * so the shared catalog stays visible after switching branches.
+     * Return the stock row for an ingredient in an inventory, opening it at zero when missing.
      */
-    public function ensureVisible(?Ingredient $ingredient = null, ?int $branchId = null): void
+    public function stockInOrOpen(int $ingredientId, int $inventoryId, ?float $unitCost = null): InventoryStock
     {
-        $branchIds = $branchId !== null
-            ? collect([$branchId])
-            : Branch::query()->pluck('id');
+        $existing = $this->stockIn($ingredientId, $inventoryId);
 
-        if ($branchIds->isEmpty()) {
+        if ($existing) {
+            return $existing;
+        }
+
+        $ingredient = Ingredient::query()->findOrFail($ingredientId);
+
+        return InventoryStock::create([
+            'ingredient_id' => $ingredientId,
+            'inventory_id' => $inventoryId,
+            'current_stock' => 0,
+            'reorder_level' => 0,
+            'unit_cost' => $unitCost ?? $ingredient->default_cost ?? 0,
+            'is_active' => true,
+        ]);
+    }
+
+    /**
+     * Open a zero-quantity stock row in every active inventory that is missing one
+     * so the shared catalog stays visible after switching inventories.
+     */
+    public function ensureVisible(?Ingredient $ingredient = null, ?int $inventoryId = null): void
+    {
+        $inventoryIds = $inventoryId !== null
+            ? collect([$inventoryId])
+            : Inventory::query()->where('is_active', true)->pluck('id');
+
+        if ($inventoryIds->isEmpty()) {
             return;
         }
 
@@ -137,10 +153,9 @@ class IngredientService
 
         $existing = InventoryStock::query()
             ->when($ingredient !== null, fn ($q) => $q->where('ingredient_id', $ingredient->id))
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->whereIn('branch_id', $branchIds->all())
-            ->get(['ingredient_id', 'branch_id'])
-            ->map(fn (InventoryStock $row): string => $row->ingredient_id.'-'.$row->branch_id)
+            ->whereIn('inventory_id', $inventoryIds->all())
+            ->get(['ingredient_id', 'inventory_id'])
+            ->map(fn (InventoryStock $row): string => $row->ingredient_id.'-'.$row->inventory_id)
             ->all();
 
         $existingSet = array_flip($existing);
@@ -148,9 +163,8 @@ class IngredientService
         $rows = [];
 
         foreach ($ingredients as $item) {
-            foreach ($branchIds as $id) {
-                $branchKey = (int) $id;
-                $key = $item->id.'-'.$branchKey;
+            foreach ($inventoryIds as $id) {
+                $key = $item->id.'-'.(int) $id;
 
                 if (isset($existingSet[$key])) {
                     continue;
@@ -159,7 +173,7 @@ class IngredientService
                 $rows[] = [
                     'tenant_id' => $item->tenant_id,
                     'ingredient_id' => $item->id,
-                    'branch_id' => $branchKey,
+                    'inventory_id' => (int) $id,
                     'current_stock' => 0,
                     'reorder_level' => 0,
                     'unit_cost' => $item->default_cost ?? 0,
@@ -175,15 +189,11 @@ class IngredientService
         }
     }
 
-    public function stockAtBranch(int $ingredientId, ?int $branchId): ?InventoryStock
+    public function stockIn(int $ingredientId, int $inventoryId): ?InventoryStock
     {
         return InventoryStock::query()
             ->where('ingredient_id', $ingredientId)
-            ->when(
-                $branchId !== null,
-                fn ($q) => $q->where('branch_id', $branchId),
-                fn ($q) => $q->whereNull('branch_id'),
-            )
+            ->where('inventory_id', $inventoryId)
             ->first();
     }
 
