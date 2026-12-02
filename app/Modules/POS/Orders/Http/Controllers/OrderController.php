@@ -116,8 +116,10 @@ class OrderController extends Controller
 
         $order->update(['status' => $validated['status']]);
 
-        if ($validated['status'] === 'completed' && $order->floor_table_id) {
-            FloorTable::find($order->floor_table_id)?->update(['status' => 'free']);
+        if (in_array($validated['status'], ['completed', 'cancelled'], true)) {
+            FloorTable::releaseIfVacant(
+                $order->floor_table_id !== null ? (int) $order->floor_table_id : null,
+            );
         }
 
         if ($validated['status'] === 'cancelled') {

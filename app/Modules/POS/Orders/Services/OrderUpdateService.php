@@ -208,7 +208,7 @@ class OrderUpdateService
         }
 
         if ($previousTableId !== null) {
-            FloorTable::find($previousTableId)?->update(['status' => 'free']);
+            FloorTable::releaseIfVacant($previousTableId);
         }
 
         if ($newTableId !== null) {

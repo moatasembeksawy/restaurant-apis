@@ -776,6 +776,51 @@ it('validates order status transitions', function (): void {
         ->assertJsonPath('errors.0.code', 'INVALID_STATUS_TRANSITION');
 });
 
+it('frees the table when its order is cancelled', function (): void {
+    $order = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => $this->table->id,
+        'channel' => 'dine_in',
+        'fulfillment_type' => 'dine_in',
+        'status' => 'active',
+    ]);
+    $this->table->update(['status' => 'occupied']);
+
+    $this->withToken($this->token)
+        ->patchJson("/api/v1/orders/{$order->id}/status", ['status' => 'cancelled'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'cancelled');
+
+    expect($this->table->fresh()->status)->toBe('free');
+});
+
+it('keeps the table occupied when another open order remains after cancel', function (): void {
+    $order = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => $this->table->id,
+        'channel' => 'dine_in',
+        'fulfillment_type' => 'dine_in',
+        'status' => 'active',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => $this->table->id,
+        'channel' => 'dine_in',
+        'fulfillment_type' => 'dine_in',
+        'status' => 'cooking',
+    ]);
+    $this->table->update(['status' => 'occupied']);
+
+    $this->withToken($this->token)
+        ->patchJson("/api/v1/orders/{$order->id}/status", ['status' => 'cancelled'])
+        ->assertOk();
+
+    expect($this->table->fresh()->status)->toBe('occupied');
+});
+
 it('blocks cross-tenant order access', function (): void {
     $otherTenant = Tenant::factory()->create(['status' => 'active']);
     $otherOrder = Order::factory()->create([

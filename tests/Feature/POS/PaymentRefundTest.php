@@ -193,3 +193,28 @@ it('logs refund in audit trail', function (): void {
     expect($log)->not->toBeNull();
     expect($log->properties['reason'])->toBe('Wrong order');
 });
+
+it('frees a table that is still occupied when its paid order is refunded', function (): void {
+    payOrder($this, $this->cashier, $this->order->id);
+    $this->table->refresh()->update(['status' => 'occupied']);
+
+    refundOrder($this, $this->manager, $this->order->id)->assertOk();
+
+    expect($this->table->fresh()->status)->toBe('free');
+});
+
+it('does not free a table that still has another open order when refunding', function (): void {
+    payOrder($this, $this->cashier, $this->order->id);
+    $this->table->refresh()->update(['status' => 'occupied']);
+
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => $this->table->id,
+        'status' => 'active',
+    ]);
+
+    refundOrder($this, $this->manager, $this->order->id)->assertOk();
+
+    expect($this->table->fresh()->status)->toBe('occupied');
+});

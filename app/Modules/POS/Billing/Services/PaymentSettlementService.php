@@ -148,9 +148,9 @@ class PaymentSettlementService
 
             $this->recordOfferRedemptions($order);
 
-            if ($order->floor_table_id) {
-                FloorTable::find($order->floor_table_id)?->update(['status' => 'free']);
-            }
+            FloorTable::releaseIfVacant(
+                $order->floor_table_id !== null ? (int) $order->floor_table_id : null,
+            );
 
             $invoice = Invoice::create([
                 'payment_id' => $payment->id,
@@ -313,6 +313,10 @@ class PaymentSettlementService
 
             $payment->update(['refunded_at' => now()]);
             $order->update(['status' => 'refunded']);
+
+            FloorTable::releaseIfVacant(
+                $order->floor_table_id !== null ? (int) $order->floor_table_id : null,
+            );
 
             $invoice = $payment->invoice()->first();
 

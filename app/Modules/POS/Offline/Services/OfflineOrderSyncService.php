@@ -361,8 +361,10 @@ class OfflineOrderSyncService
 
         $order->update(['status' => $status]);
 
-        if (in_array($status, ['completed', 'cancelled'], true) && $order->floor_table_id) {
-            FloorTable::find($order->floor_table_id)?->update(['status' => 'free']);
+        if (in_array($status, ['completed', 'cancelled'], true)) {
+            FloorTable::releaseIfVacant(
+                $order->floor_table_id !== null ? (int) $order->floor_table_id : null,
+            );
         }
 
         if ($status === 'cancelled') {
