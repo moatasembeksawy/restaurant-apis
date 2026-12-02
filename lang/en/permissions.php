@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'groups' => [
+        'tables' => 'Tables',
+        'menu' => 'Menu',
+        'orders' => 'Orders',
+        'kitchen' => 'Kitchen',
+        'printing' => 'Printing',
+        'payments' => 'Payments',
+        'reports' => 'Reports',
+        'business_days' => 'Business days',
+        'offers' => 'Offers',
+        'audit' => 'Audit log',
+        'inventory' => 'Inventory',
+        'suppliers' => 'Suppliers',
+        'staff' => 'Staff',
+        'shifts' => 'Shifts',
+        'cash_movements' => 'Cash movements',
+        'expenses' => 'Expenses',
+        'expense_categories' => 'Expense categories',
+        'users' => 'Users and roles',
+        'branches' => 'Branches',
+        'subscription' => 'Subscription',
+        'pages' => 'Pages',
+    ],
+
+    'names' => [
+        'tables' => [
+            'view' => 'View tables',
+            'create' => 'Create tables',
+            'update' => 'Update tables',
+            'delete' => 'Delete tables',
+        ],
+        'menu' => [
+            'view' => 'View menu',
+            'create' => 'Create menu items',
+            'update' => 'Update menu items',
+            'delete' => 'Delete menu items',
+        ],
+        'orders' => [
+            'view' => 'View orders',
+            'create' => 'Create orders',
+            'update' => 'Update orders',
+            'cancel' => 'Cancel orders',
+        ],
+        'kitchen' => [
+            'view' => 'View kitchen queue',
+            'update' => 'Update kitchen items',
+        ],
+        'printing' => [
+            'view' => 'View printers',
+            'manage' => 'Manage printers',
+            'execute' => 'Print',
+        ],
+        'payments' => [
+            'process' => 'Process payments',
+            'discount' => 'Apply discounts',
+            'refund' => 'Issue refunds',
+        ],
+        'reports' => [
+            'view' => 'View reports',
+            'export' => 'Export reports',
+        ],
+        'business_days' => [
+            'view' => 'View business days',
+            'manage' => 'Open and close business days',
+        ],
+        'offers' => [
+            'view' => 'View offers',
+            'manage' => 'Manage offers',
+        ],
+        'audit' => [
+            'view' => 'View audit log',
+        ],
+        'inventory' => [
+            'view' => 'View inventory',
+            'manage' => 'Manage inventory',
+        ],
+        'suppliers' => [
+            'manage' => 'Manage suppliers',
+        ],
+        'staff' => [
+            'view' => 'View staff',
+            'manage' => 'Manage staff',
+        ],
+        'shifts' => [
+            'view' => 'View shifts',
+            'operate' => 'Clock in and out',
+        ],
+        'cash_movements' => [
+            'view' => 'View cash movements',
+            'create' => 'Record cash movements',
+            'reverse' => 'Reverse cash movements',
+        ],
+        'expenses' => [
+            'view' => 'View expenses',
+            'create' => 'Create expenses',
+            'approve' => 'Approve expenses',
+        ],
+        'expense_categories' => [
+            'manage' => 'Manage expense categories',
+        ],
+        'users' => [
+            'view' => 'View users and roles',
+            'manage' => 'Manage roles and permissions',
+        ],
+        'branches' => [
+            'view' => 'View branches',
+            'manage' => 'Manage branches',
+        ],
+        'subscription' => [
+            'view' => 'View subscription',
+            'manage' => 'Change subscription plan',
+            'cancel' => 'Cancel subscription',
+        ],
+        'pages' => [
+            'cashier_pos' => 'Cashier screen',
+            'cashier_dashboard' => 'Cashier dashboard',
+            'daily_orders' => 'Today\'s orders',
+            'kitchen' => 'Kitchen screen',
+            'tables' => 'Tables',
+            'delivery_orders' => 'Delivery orders',
+            'rider_orders' => 'Rider orders',
+            'riders' => 'Riders',
+            'districts' => 'Districts',
+            'menu_categories' => 'Categories',
+            'menu_items' => 'Menu items',
+            'menu_packages' => 'Packages and combos',
+            'offers' => 'Offers and discounts',
+            'ingredients' => 'Ingredients',
+            'stock_movements' => 'Stock movements',
+            'stock_counts' => 'Stock counts',
+            'stock_transfers' => 'Stock requests and transfers',
+            'suppliers' => 'Suppliers',
+            'purchase_orders' => 'Purchase invoices',
+            'customers' => 'Customer management',
+            'business_days' => 'Business days',
+            'staff_shifts' => 'Staff shifts',
+            'current_shift_report' => 'My current shift report',
+            'expenses' => 'Expenses',
+            'expense_summary' => 'Expense summary',
+            'expense_categories' => 'Expense categories',
+            'item_cost' => 'Item cost',
+            'reports' => 'Reports',
+            'advanced_reports' => 'Advanced reports',
+            'intelligence' => 'Artificial intelligence',
+            'branches' => 'Branch control',
+            'staff' => 'Staff',
+            'roles' => 'Roles and permissions',
+            'printers' => 'Printer management',
+            'audit_log' => 'System activity log',
+        ],
+    ],
+
+    'page_groups' => [
+        'pos_orders' => 'POS and orders',
+        'delivery' => 'Delivery management',
+        'menu' => 'Menu and offers',
+        'inventory' => 'Inventory and purchasing',
+        'customers' => 'Customers',
+        'finance' => 'Finance',
+        'reports' => 'Reports and analytics',
+        'settings' => 'Administration and settings',
+    ],
+];

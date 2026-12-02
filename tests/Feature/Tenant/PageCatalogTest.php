@@ -58,6 +58,41 @@ it('gives every page its own page permission in the permission catalog', functio
     expect($catalog->pluck('name'))->toContain('orders.view', 'kitchen.view', 'menu.view', 'reports.view');
 });
 
+it('translates every permission and page to arabic and english', function (): void {
+    $owner = staffWithRole('owner', $this->tenant, $this->branch);
+    $token = $owner->createToken('test')->plainTextToken;
+
+    $catalog = collect($this->withToken($token)
+        ->withHeader('Accept-Language', 'ar')
+        ->getJson('/api/v1/permissions')
+        ->assertOk()
+        ->json('data'));
+
+    $untranslated = $catalog->filter(fn (array $permission): bool => $permission['labels']['ar'] === $permission['name']
+        || $permission['labels']['en'] === $permission['name']
+        || $permission['group_labels']['ar'] === $permission['group']
+        || $permission['group_labels']['en'] === $permission['group']);
+
+    expect($untranslated->pluck('name')->all())->toBe([])
+        ->and($catalog->firstWhere('name', 'orders.view'))
+        ->toMatchArray([
+            'label' => 'عرض الطلبات',
+            'labels' => ['ar' => 'عرض الطلبات', 'en' => 'View orders'],
+            'group_label' => 'الطلبات',
+        ]);
+
+    $english = collect($this->withToken($token)
+        ->withHeader('Accept-Language', 'en')
+        ->getJson('/api/v1/pages')
+        ->assertOk()
+        ->json('data'));
+
+    expect($english->firstWhere('key', 'pos_orders'))
+        ->toMatchArray(['name' => 'POS and orders', 'names' => ['ar' => 'نقاط البيع والطلبات', 'en' => 'POS and orders']])
+        ->and(collect($english->firstWhere('key', 'pos_orders')['pages'])->firstWhere('key', 'cashier_pos'))
+        ->toMatchArray(['name' => 'Cashier screen', 'names' => ['ar' => 'شاشة الكاشير', 'en' => 'Cashier screen']]);
+});
+
 it('returns page permissions with the user permissions on me', function (): void {
     $cashier = staffWithRole('cashier', $this->tenant, $this->branch);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenant\Navigation;
 
 use App\Models\User;
+use App\Shared\Support\Authorization\PermissionLabels;
 
 /**
  * Frontend pages and the page permission required to show each one.
@@ -82,113 +83,119 @@ class PageCatalog
     }
 
     /**
-     * @return list<array{key: string, name: string, visible: bool, pages: list<array{key: string, name: string, path: string, permission: string, api_permission: string, visible: bool}>}>
+     * @return list<array{key: string, name: string, names: array{ar: string, en: string}, visible: bool, pages: list<array{key: string, name: string, names: array{ar: string, en: string}, path: string, permission: string, api_permission: string, visible: bool}>}>
      */
     public function forUser(User $user): array
     {
         $granted = array_flip($user->permissionNames());
+        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
 
-        return array_map(function (array $group) use ($granted): array {
-            $pages = array_map(function (array $page) use ($granted): array {
-                $page['visible'] = isset($granted[$page['permission']]);
+        return array_map(function (array $group) use ($granted, $locale): array {
+            $pages = array_map(function (array $page) use ($granted, $locale): array {
+                $names = PermissionLabels::name($page['permission']);
 
-                return $page;
+                return [
+                    'key' => $page['key'],
+                    'name' => $names[$locale],
+                    'names' => $names,
+                    'path' => $page['path'],
+                    'permission' => $page['permission'],
+                    'api_permission' => $page['api_permission'],
+                    'visible' => isset($granted[$page['permission']]),
+                ];
             }, $group['pages']);
 
-            $group['pages'] = $pages;
-            $group['visible'] = $this->anyVisible($pages);
+            $names = PermissionLabels::pageGroupName($group['key']);
 
-            return $group;
+            return [
+                'key' => $group['key'],
+                'name' => $names[$locale],
+                'names' => $names,
+                'visible' => $this->anyVisible($pages),
+                'pages' => $pages,
+            ];
         }, $this->groups());
     }
 
     /**
-     * @return list<array{key: string, name: string, pages: list<array{key: string, name: string, path: string, permission: string, api_permission: string}>}>
+     * @return list<array{key: string, pages: list<array{key: string, path: string, permission: string, api_permission: string}>}>
      */
     private function groups(): array
     {
         return [
             [
                 'key' => 'pos_orders',
-                'name' => 'نقاط البيع والطلبات',
                 'pages' => [
-                    $this->page('cashier_pos', 'شاشة الكاشير', '/cashier-pos'),
-                    $this->page('cashier_dashboard', 'لوحة الكاشير', '/cashier-dashboard'),
-                    $this->page('daily_orders', 'طلبات اليوم', '/daily-operations/orders'),
-                    $this->page('kitchen', 'شاشة المطبخ', '/daily-operations/kitchen'),
-                    $this->page('tables', 'الطاولات', '/Tables'),
+                    $this->page('cashier_pos', '/cashier-pos'),
+                    $this->page('cashier_dashboard', '/cashier-dashboard'),
+                    $this->page('daily_orders', '/daily-operations/orders'),
+                    $this->page('kitchen', '/daily-operations/kitchen'),
+                    $this->page('tables', '/Tables'),
                 ],
             ],
             [
                 'key' => 'delivery',
-                'name' => 'إدارة التوصيل',
                 'pages' => [
-                    $this->page('delivery_orders', 'طلبات التوصيل', '/riders-delivery'),
-                    $this->page('rider_orders', 'طلبات الطيارين', '/riders-delivery-orders'),
-                    $this->page('riders', 'الطيارين', '/riders'),
-                    $this->page('districts', 'المناطق', '/districts'),
+                    $this->page('delivery_orders', '/riders-delivery'),
+                    $this->page('rider_orders', '/riders-delivery-orders'),
+                    $this->page('riders', '/riders'),
+                    $this->page('districts', '/districts'),
                 ],
             ],
             [
                 'key' => 'menu',
-                'name' => 'المنيو والعروض',
                 'pages' => [
-                    $this->page('menu_categories', 'التصنيفات', '/MenuCategories'),
-                    $this->page('menu_items', 'الأصناف', '/MenuItems'),
-                    $this->page('menu_packages', 'العروض والباكدجات', '/MenuPackages'),
-                    $this->page('offers', 'العروض والخصومات', '/offers'),
+                    $this->page('menu_categories', '/MenuCategories'),
+                    $this->page('menu_items', '/MenuItems'),
+                    $this->page('menu_packages', '/MenuPackages'),
+                    $this->page('offers', '/offers'),
                 ],
             ],
             [
                 'key' => 'inventory',
-                'name' => 'المخزون والمشتريات',
                 'pages' => [
-                    $this->page('ingredients', 'المكونات', '/ingredients'),
-                    $this->page('stock_movements', 'حركات المخزون', '/stock-movements'),
-                    $this->page('stock_counts', 'جرد المخزون', '/stock-counts'),
-                    $this->page('stock_transfers', 'طلبات وتحويلات المخازن', '/stock-transfers'),
-                    $this->page('suppliers', 'الموردين', '/suppliers'),
-                    $this->page('purchase_orders', 'فواتير الشراء', '/purchase-orders'),
+                    $this->page('ingredients', '/ingredients'),
+                    $this->page('stock_movements', '/stock-movements'),
+                    $this->page('stock_counts', '/stock-counts'),
+                    $this->page('stock_transfers', '/stock-transfers'),
+                    $this->page('suppliers', '/suppliers'),
+                    $this->page('purchase_orders', '/purchase-orders'),
                 ],
             ],
             [
                 'key' => 'customers',
-                'name' => 'العملاء',
                 'pages' => [
-                    $this->page('customers', 'إدارة العملاء', '/customers'),
+                    $this->page('customers', '/customers'),
                 ],
             ],
             [
                 'key' => 'finance',
-                'name' => 'الإدارة المالية',
                 'pages' => [
-                    $this->page('business_days', 'أيام العمل', '/business-days'),
-                    $this->page('staff_shifts', 'شيفتات الموظفين', '/staff-shifts'),
-                    $this->page('current_shift_report', 'تقرير ورديتي الحالية', '/staff-shifts/current-report'),
-                    $this->page('expenses', 'المصروفات', '/expenses'),
-                    $this->page('expense_summary', 'ملخص المصروفات', '/expenses/summary'),
-                    $this->page('expense_categories', 'تصنيفات المصروفات', '/expense-categories'),
-                    $this->page('item_cost', 'تكلفة الصنف', '/expenses/item-cost'),
+                    $this->page('business_days', '/business-days'),
+                    $this->page('staff_shifts', '/staff-shifts'),
+                    $this->page('current_shift_report', '/staff-shifts/current-report'),
+                    $this->page('expenses', '/expenses'),
+                    $this->page('expense_summary', '/expenses/summary'),
+                    $this->page('expense_categories', '/expense-categories'),
+                    $this->page('item_cost', '/expenses/item-cost'),
                 ],
             ],
             [
                 'key' => 'reports',
-                'name' => 'التقارير والتحليلات',
                 'pages' => [
-                    $this->page('reports', 'التقارير', '/Reports'),
-                    $this->page('advanced_reports', 'التقارير المتقدمة', '/advanced-reports'),
-                    $this->page('intelligence', 'الذكاء الاصطناعي', '/Intelligence'),
+                    $this->page('reports', '/Reports'),
+                    $this->page('advanced_reports', '/advanced-reports'),
+                    $this->page('intelligence', '/Intelligence'),
                 ],
             ],
             [
                 'key' => 'settings',
-                'name' => 'الإدارة والإعدادات',
                 'pages' => [
-                    $this->page('branches', 'التحكم في الفروع', '/branches'),
-                    $this->page('staff', 'الموظفين', '/staff'),
-                    $this->page('roles', 'الأدوار والصلاحيات', '/roles'),
-                    $this->page('printers', 'إدارة الطابعات', '/printer-routing'),
-                    $this->page('audit_log', 'متابعة حركات النظام', '/audit-log'),
+                    $this->page('branches', '/branches'),
+                    $this->page('staff', '/staff'),
+                    $this->page('roles', '/roles'),
+                    $this->page('printers', '/printer-routing'),
+                    $this->page('audit_log', '/audit-log'),
                 ],
             ],
         ];
@@ -209,13 +216,12 @@ class PageCatalog
     }
 
     /**
-     * @return array{key: string, name: string, path: string, permission: string, api_permission: string}
+     * @return array{key: string, path: string, permission: string, api_permission: string}
      */
-    private function page(string $key, string $name, string $path): array
+    private function page(string $key, string $path): array
     {
         return [
             'key' => $key,
-            'name' => $name,
             'path' => $path,
             'permission' => self::PREFIX.$key,
             'api_permission' => self::DEFAULT_GRANTS[$key],
