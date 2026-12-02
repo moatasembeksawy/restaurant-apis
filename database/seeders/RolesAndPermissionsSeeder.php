@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\Tenant\Navigation\PageCatalog;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -66,6 +67,9 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // Subscription
             'subscription.view', 'subscription.manage', 'subscription.cancel',
+
+            // Frontend pages
+            ...PageCatalog::permissionNames(),
         ];
 
         foreach ($permissions as $permission) {
@@ -143,6 +147,28 @@ class RolesAndPermissionsSeeder extends Seeder
                 'shifts.view', 'shifts.operate',
             ]);
 
+        $this->grantPagePermissions();
+
         $this->command->info('Roles and permissions seeded.');
+    }
+
+    private function grantPagePermissions(): void
+    {
+        $grants = PageCatalog::defaultGrants();
+
+        Role::query()
+            ->where('guard_name', 'web')
+            ->with('permissions')
+            ->each(function (Role $role) use ($grants): void {
+                $held = $role->permissions->pluck('name')->all();
+                $pages = array_keys(array_filter(
+                    $grants,
+                    fn (string $source): bool => in_array($source, $held, true),
+                ));
+
+                if ($pages !== []) {
+                    $role->givePermissionTo($pages);
+                }
+            });
     }
 }

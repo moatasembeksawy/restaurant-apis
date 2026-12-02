@@ -14,6 +14,7 @@ use App\Modules\Tenant\Http\Controllers\OpsController;
 use App\Modules\Tenant\Http\Controllers\StaffController;
 use App\Modules\Tenant\Http\Controllers\SubscriptionController;
 use App\Modules\Tenant\Http\Controllers\TenantSettingsController;
+use App\Modules\Tenant\Navigation\Http\Controllers\PageController;
 use App\Modules\Tenant\Reports\Http\Controllers\BranchReportController;
 use App\Modules\Tenant\Roles\Http\Controllers\PermissionController;
 use App\Modules\Tenant\Roles\Http\Controllers\RoleController;
@@ -92,6 +93,8 @@ Route::middleware('permission:expenses.approve')->group(function (): void {
     Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve']);
     Route::post('expenses/{expense}/void', [ExpenseController::class, 'void']);
 });
+
+Route::get('pages', [PageController::class, 'index']);
 
 Route::middleware('permission:users.view')->group(function (): void {
     Route::get('permissions', [PermissionController::class, 'index']);
