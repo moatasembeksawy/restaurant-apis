@@ -6,6 +6,7 @@ use App\Modules\POS\Billing\Http\Controllers\InvoiceController;
 use App\Modules\POS\Billing\Http\Controllers\PaymentController;
 use App\Modules\POS\Billing\Http\Controllers\ReportController;
 use App\Modules\POS\Kitchen\Http\Controllers\KitchenController;
+use App\Modules\POS\Menu\Http\Controllers\MenuBranchController;
 use App\Modules\POS\Menu\Http\Controllers\MenuCategoryController;
 use App\Modules\POS\Menu\Http\Controllers\MenuItemController;
 use App\Modules\POS\Offers\Http\Controllers\OfferController;
@@ -37,7 +38,10 @@ Route::middleware('permission:menu.view')->group(function (): void {
     Route::get('menu/categories/{category}', [MenuCategoryController::class, 'show']);
     Route::get('menu/items', [MenuItemController::class, 'index']);
     Route::get('menu/items/{item}', [MenuItemController::class, 'show']);
+    Route::get('menu/branches/{branch}', [MenuBranchController::class, 'show']);
 });
+Route::put('menu/branches/{branch}/categories/{category}', [MenuBranchController::class, 'updateCategory'])->middleware('permission:menu.update');
+Route::put('menu/branches/{branch}/items/{item}', [MenuBranchController::class, 'updateItem'])->middleware('permission:menu.update');
 Route::post('menu/categories', [MenuCategoryController::class, 'store'])->middleware('permission:menu.create');
 Route::match(['put', 'patch'], 'menu/categories/{category}', [MenuCategoryController::class, 'update'])->middleware('permission:menu.update');
 Route::delete('menu/categories/{category}', [MenuCategoryController::class, 'destroy'])->middleware('permission:menu.delete');

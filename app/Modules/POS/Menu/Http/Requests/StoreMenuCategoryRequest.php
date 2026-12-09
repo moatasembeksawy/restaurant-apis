@@ -16,7 +16,6 @@ class StoreMenuCategoryRequest extends ApiFormRequest
             'name_en' => ['nullable', 'string', 'max:100'],
             'description_ar' => ['nullable', 'string'],
             'sort_order' => ['integer', 'min:0'],
-            'branch_id' => ['nullable', 'integer'],
         ];
     }
 }

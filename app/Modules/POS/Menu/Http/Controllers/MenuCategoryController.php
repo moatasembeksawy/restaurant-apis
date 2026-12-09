@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Menu\Http\Controllers;
 
+use App\Modules\POS\Menu\Http\Requests\IndexMenuCategoryRequest;
 use App\Modules\POS\Menu\Http\Requests\StoreMenuCategoryRequest;
 use App\Modules\POS\Menu\Http\Requests\UpdateMenuCategoryRequest;
 use App\Modules\POS\Menu\Http\Requests\UploadMenuCategoryPhotoRequest;
 use App\Modules\POS\Menu\Http\Resources\MenuCategoryResource;
 use App\Modules\POS\Menu\Models\MenuCategory;
-use App\Shared\Support\Authorization\BranchAccess;
+use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Services\BranchMenuService;
+use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 
@@ -21,16 +23,32 @@ use Illuminate\Routing\Controller;
  */
 class MenuCategoryController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function __construct(private readonly BranchMenuService $branchMenus) {}
+
+    public function index(IndexMenuCategoryRequest $request): JsonResponse
     {
         $categories = MenuCategory::query()
             ->with('availableItems', 'media')
-            ->where('is_visible', true);
-        BranchAccess::constrainNullable($categories, $request->user());
-
-        $categories = $categories
+            ->where('is_visible', true)
             ->orderBy('sort_order')
             ->get();
+
+        $branchId = $request->validated('branch_id');
+
+        if ($branchId !== null) {
+            Branch::query()->findOrFail($branchId);
+            $state = $this->branchMenus->forBranch((int) $branchId);
+            $categories = $categories
+                ->filter(fn (MenuCategory $category): bool => $state->categoryVisible($category))
+                ->each(function (MenuCategory $category) use ($state): void {
+                    $items = $category->availableItems
+                        ->filter(fn (MenuItem $item): bool => $state->itemAvailable($item))
+                        ->each(fn (MenuItem $item) => $state->applyPrice($item))
+                        ->values();
+                    $category->setRelation('availableItems', $items);
+                })
+                ->values();
+        }
 
         return ApiResponse::success(MenuCategoryResource::collection($categories));
     }

@@ -9,6 +9,7 @@ use App\Modules\Delivery\QRMenu\QRMenuContext;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Services\OrderPlacementService;
 use App\Modules\POS\Orders\Support\OrderFulfillment;
@@ -26,6 +27,7 @@ class QRMenuService
     public function __construct(
         private readonly OrderPlacementService $orders,
         private readonly CustomerService $customers,
+        private readonly BranchMenuService $branchMenus,
     ) {}
 
     /**
@@ -80,11 +82,10 @@ class QRMenuService
         $tenant = $context->tenant;
         $branch = $context->branch;
 
+        $state = $this->branchMenus->forBranch($branch->id);
+
         $categories = MenuCategory::query()
             ->where('is_visible', true)
-            ->where(fn ($query) => $query
-                ->whereNull('branch_id')
-                ->orWhere('branch_id', $branch->id))
             ->orderBy('sort_order')
             ->with([
                 'media',
@@ -98,7 +99,8 @@ class QRMenuService
                 'availablePackages.slots.menuItem',
             ])
             ->get()
-            ->map(function (MenuCategory $cat) use ($tenant): array {
+            ->filter(fn (MenuCategory $cat): bool => $state->categoryVisible($cat))
+            ->map(function (MenuCategory $cat) use ($tenant, $state): array {
                 $packages = [];
                 if ($tenant->hasFeature('menu_packages')) {
                     $packages = $cat->availablePackages
@@ -113,16 +115,18 @@ class QRMenuService
                     'name_ar' => $cat->name_ar,
                     'name_en' => $cat->name_en,
                     'photo_url' => $cat->photoUrl(),
-                    'items' => $cat->availableItems->map(fn (MenuItem $item): array => [
-                        'id' => $item->id,
-                        'name_ar' => $item->name_ar,
-                        'name_en' => $item->name_en,
-                        'description_ar' => $item->description_ar,
-                        'price' => $item->price,
-                        'photo_url' => $item->photo_url,
-                        'preparation_time' => $item->preparation_time,
-                        'parts' => $this->serializeParts($item),
-                    ])->values()->all(),
+                    'items' => $cat->availableItems
+                        ->filter(fn (MenuItem $item): bool => $state->itemAvailable($item))
+                        ->map(fn (MenuItem $item): array => [
+                            'id' => $item->id,
+                            'name_ar' => $item->name_ar,
+                            'name_en' => $item->name_en,
+                            'description_ar' => $item->description_ar,
+                            'price' => $state->price($item),
+                            'photo_url' => $item->photo_url,
+                            'preparation_time' => $item->preparation_time,
+                            'parts' => $this->serializeParts($item),
+                        ])->values()->all(),
                     'packages' => $packages,
                 ];
             })
@@ -140,6 +144,7 @@ class QRMenuService
                 'description' => $tenant->description,
                 'locale' => $tenant->locale,
                 'logo_url' => $tenant->logoUrl(),
+                'social_links' => $tenant->socialLinks(),
             ],
             'branch' => [
                 'id' => $branch->id,

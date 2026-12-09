@@ -123,13 +123,6 @@ class PrintConfigurationService
     {
         Branch::query()->findOrFail($branchId);
         $this->validateTargets($branchId, $targets);
-        $sourceBranchId = $source instanceof MenuItem
-            ? $source->category?->branch_id
-            : $source->branch_id;
-
-        if ($sourceBranchId !== null && (int) $sourceBranchId !== $branchId) {
-            throw new InvalidArgumentException('The menu source belongs to another branch.');
-        }
 
         $sourceColumn = $source instanceof MenuItem ? 'menu_item_id' : 'menu_category_id';
 

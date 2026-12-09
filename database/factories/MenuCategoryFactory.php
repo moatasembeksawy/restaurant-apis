@@ -21,7 +21,6 @@ class MenuCategoryFactory extends Factory
 
         return [
             'tenant_id' => Tenant::factory(),
-            'branch_id' => null,
             'name_ar' => fake()->randomElement($names).' '.fake()->numberBetween(1, 99),
             'name_en' => fake()->word(),
             'sort_order' => fake()->numberBetween(1, 10),

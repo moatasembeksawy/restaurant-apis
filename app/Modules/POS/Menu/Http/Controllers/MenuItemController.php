@@ -10,7 +10,9 @@ use App\Modules\POS\Menu\Http\Requests\UpdateMenuItemRequest;
 use App\Modules\POS\Menu\Http\Requests\UploadMenuItemPhotoRequest;
 use App\Modules\POS\Menu\Http\Resources\MenuItemResource;
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\MenuItemService;
+use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Http\Resources\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -22,7 +24,10 @@ use InvalidArgumentException;
  */
 class MenuItemController extends Controller
 {
-    public function __construct(private readonly MenuItemService $items) {}
+    public function __construct(
+        private readonly MenuItemService $items,
+        private readonly BranchMenuService $branchMenus,
+    ) {}
 
     public function index(IndexMenuItemRequest $request): JsonResponse
     {
@@ -34,6 +39,16 @@ class MenuItemController extends Controller
             ->with($this->items->relations())
             ->orderBy('sort_order')
             ->get();
+
+        if (($validated['branch_id'] ?? null) !== null) {
+            Branch::query()->findOrFail($validated['branch_id']);
+            $state = $this->branchMenus->forBranch((int) $validated['branch_id']);
+            $items->load('category');
+            $items = $items
+                ->filter(fn (MenuItem $item): bool => $state->itemAvailable($item))
+                ->each(fn (MenuItem $item) => $state->applyPrice($item))
+                ->values();
+        }
 
         return ApiResponse::success(MenuItemResource::collection($items));
     }

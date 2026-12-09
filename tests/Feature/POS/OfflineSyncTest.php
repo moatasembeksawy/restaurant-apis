@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Delivery\Customers\Models\Customer;
-use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\Inventory\Stock\Models\Ingredient;
+use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
@@ -40,7 +40,6 @@ beforeEach(function (): void {
     ]);
     $this->category = MenuCategory::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
     ]);
     $this->menuItem = MenuItem::factory()->create([
         'tenant_id' => $this->tenant->id,

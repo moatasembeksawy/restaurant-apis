@@ -186,6 +186,7 @@ class AuthService
                 'id' => $user->tenant->id,
                 'name' => $user->tenant->name,
                 'description' => $user->tenant->description,
+                'social_links' => $user->tenant->socialLinks(),
                 'logo_url' => $user->tenant->logoUrl(),
                 'plan' => $user->tenant->plan,
                 'locale' => $user->tenant->locale,

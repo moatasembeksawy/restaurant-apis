@@ -25,12 +25,10 @@ beforeEach(function (): void {
     ]);
     $this->mainCategory = MenuCategory::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
         'name_ar' => 'وجبات',
     ]);
     $this->drinksCategory = MenuCategory::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
         'name_ar' => 'مشروبات',
     ]);
     $this->burger = MenuItem::factory()->create([

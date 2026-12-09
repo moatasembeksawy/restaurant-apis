@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\POS\Offline\Services;
 
 use App\Models\User;
+use App\Modules\POS\Menu\Models\MenuBranchCategoryOverride;
+use App\Modules\POS\Menu\Models\MenuBranchItemOverride;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Services\BranchMenuService;
+use App\Modules\POS\Menu\Services\BranchMenuState;
 use App\Modules\POS\Offers\Models\Offer;
 use App\Modules\POS\Offline\Models\OfflineHub;
 use App\Modules\POS\Offline\Support\OfflineOperations;
@@ -33,6 +37,7 @@ class OfflineSnapshotService
 {
     public function __construct(
         private readonly BusinessDayService $businessDays,
+        private readonly BranchMenuService $branchMenus,
     ) {}
 
     /**
@@ -93,61 +98,89 @@ class OfflineSnapshotService
      */
     private function catalog(Tenant $tenant, int $branchId, ?CarbonInterface $since = null): array
     {
+        $state = $this->branchMenus->forBranch($branchId);
+        $changedCategoryIds = $since === null ? [] : $this->changedOverrideIds(
+            MenuBranchCategoryOverride::class,
+            'menu_category_id',
+            $branchId,
+            $since,
+        );
+        $changedItemIds = $since === null ? [] : $this->changedOverrideIds(
+            MenuBranchItemOverride::class,
+            'menu_item_id',
+            $branchId,
+            $since,
+        );
+
         $categories = MenuCategory::query()
-            ->where(function ($query) use ($branchId): void {
-                $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
+            ->when($since !== null, function (Builder $query) use ($since, $changedCategoryIds): void {
+                $query->where(function (Builder $inner) use ($since, $changedCategoryIds): void {
+                    $this->changedSince($inner, $since);
+                    if ($changedCategoryIds !== []) {
+                        $inner->orWhereIn('id', $changedCategoryIds);
+                    }
+                });
             })
-            ->when($since !== null, fn (Builder $query): Builder => $this->changedSince($query, $since))
             ->orderBy('sort_order')
             ->get();
 
-        $categoryIds = MenuCategory::query()
-            ->where(function ($query) use ($branchId): void {
-                $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
-            })
-            ->pluck('id');
+        $categoryIds = MenuCategory::query()->pluck('id');
 
         return [
             'categories' => $categories->map(fn (MenuCategory $category): array => [
                 'id' => $category->id,
-                'branch_id' => $category->branch_id,
                 'name_ar' => $category->name_ar,
                 'name_en' => $category->name_en,
                 'description_ar' => $category->description_ar,
                 'photo_url' => $category->photoUrl(),
                 'sort_order' => $category->sort_order,
-                'is_visible' => $category->is_visible,
+                'is_visible' => $state->categoryVisible($category),
                 'updated_at' => $category->updated_at?->toISOString(),
             ])->values(),
             'menu_items' => MenuItem::query()
                 ->with([
+                    'category',
                     'parts.options.menuItem',
                     'parts.options.ingredient',
                     'parts.defaultMenuItem',
                     'parts.ingredient',
                 ])
                 ->whereIn('category_id', $categoryIds)
-                ->when($since !== null, fn (Builder $query): Builder => $this->changedSince($query, $since))
+                ->when($since !== null, function (Builder $query) use ($since, $changedItemIds, $changedCategoryIds): void {
+                    $query->where(function (Builder $inner) use ($since, $changedItemIds, $changedCategoryIds): void {
+                        $this->changedSince($inner, $since);
+                        if ($changedItemIds !== []) {
+                            $inner->orWhereIn('id', $changedItemIds);
+                        }
+                        if ($changedCategoryIds !== []) {
+                            $inner->orWhereIn('category_id', $changedCategoryIds);
+                        }
+                    });
+                })
                 ->orderBy('sort_order')
                 ->get()
-                ->map(fn (MenuItem $item): array => [
-                    'id' => $item->id,
-                    'category_id' => $item->category_id,
-                    'name_ar' => $item->name_ar,
-                    'name_en' => $item->name_en,
-                    'description_ar' => $item->description_ar,
-                    'price' => (float) $item->price,
-                    'photo_url' => $item->photoUrl(),
-                    'is_available' => $item->is_available,
-                    'is_sellable' => $item->isSellable(),
-                    'preparation_time' => $item->preparation_time,
-                    'sort_order' => $item->sort_order,
-                    'updated_at' => $item->updated_at?->toISOString(),
-                    'parts' => $this->serializeParts($item),
-                ])
+                ->map(function (MenuItem $item) use ($state): array {
+                    $available = $state->itemAvailable($item);
+
+                    return [
+                        'id' => $item->id,
+                        'category_id' => $item->category_id,
+                        'name_ar' => $item->name_ar,
+                        'name_en' => $item->name_en,
+                        'description_ar' => $item->description_ar,
+                        'price' => (float) $state->price($item),
+                        'photo_url' => $item->photoUrl(),
+                        'is_available' => $available,
+                        'is_sellable' => $available && $item->isSellable(),
+                        'preparation_time' => $item->preparation_time,
+                        'sort_order' => $item->sort_order,
+                        'updated_at' => $item->updated_at?->toISOString(),
+                        'parts' => $this->serializeParts($item),
+                    ];
+                })
                 ->values(),
             'packages' => $tenant->hasFeature('menu_packages')
-                ? $this->packages($categoryIds, $since)
+                ? $this->packages($categoryIds, $since, $state, $changedCategoryIds)
                 : [],
             'offers' => $tenant->hasFeature('offers') ? $this->offers($since) : [],
             'tables' => FloorTable::query()
@@ -262,14 +295,22 @@ class OfflineSnapshotService
 
     /**
      * @param  Collection<int, int|string>  $categoryIds
+     * @param  list<int>  $changedCategoryIds
      * @return list<array<string, mixed>>
      */
-    private function packages(Collection $categoryIds, ?CarbonInterface $since): array
+    private function packages(Collection $categoryIds, ?CarbonInterface $since, BranchMenuState $state, array $changedCategoryIds): array
     {
         return MenuPackage::query()
-            ->with(['slots.options', 'slots.menuItem'])
+            ->with(['category', 'slots.options', 'slots.menuItem'])
             ->whereIn('category_id', $categoryIds)
-            ->when($since !== null, fn (Builder $query): Builder => $this->changedSince($query, $since))
+            ->when($since !== null, function (Builder $query) use ($since, $changedCategoryIds): void {
+                $query->where(function (Builder $inner) use ($since, $changedCategoryIds): void {
+                    $this->changedSince($inner, $since);
+                    if ($changedCategoryIds !== []) {
+                        $inner->orWhereIn('category_id', $changedCategoryIds);
+                    }
+                });
+            })
             ->orderBy('sort_order')
             ->get()
             ->map(fn (MenuPackage $package): array => [
@@ -280,7 +321,8 @@ class OfflineSnapshotService
                 'description_ar' => $package->description_ar,
                 'price' => (float) $package->price,
                 'photo_url' => $package->photoUrl(),
-                'is_available' => $package->is_available,
+                'is_available' => $package->is_available
+                    && ($package->category === null || $state->categoryVisible($package->category)),
                 'preparation_time' => $package->preparation_time,
                 'sort_order' => $package->sort_order,
                 'updated_at' => $package->updated_at?->toISOString(),
@@ -406,6 +448,20 @@ class OfflineSnapshotService
         $day = $this->businessDays->current($branchId);
 
         return $day !== null ? (new BusinessDayResource($day))->resolve($request) : null;
+    }
+
+    /**
+     * @param  class-string<MenuBranchCategoryOverride|MenuBranchItemOverride>  $model
+     * @return list<int>
+     */
+    private function changedOverrideIds(string $model, string $column, int $branchId, CarbonInterface $since): array
+    {
+        return $model::query()
+            ->where('branch_id', $branchId)
+            ->where('updated_at', '>=', $since->utc()->format('Y-m-d H:i:s'))
+            ->pluck($column)
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
     }
 
     /**

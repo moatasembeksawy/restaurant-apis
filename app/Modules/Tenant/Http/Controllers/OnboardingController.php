@@ -50,6 +50,7 @@ class OnboardingController extends Controller
                     'id' => $tenant->id,
                     'name' => $tenant->name,
                     'description' => $tenant->description,
+                    'social_links' => $tenant->socialLinks(),
                     'subdomain' => $tenant->subdomain,
                     'plan' => $tenant->plan,
                     'status' => $tenant->status,

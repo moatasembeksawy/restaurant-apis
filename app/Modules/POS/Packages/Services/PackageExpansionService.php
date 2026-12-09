@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Packages\Services;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\POS\Packages\Models\MenuPackage;
@@ -16,6 +17,8 @@ use InvalidArgumentException;
 
 class PackageExpansionService
 {
+    public function __construct(private readonly BranchMenuService $branchMenus) {}
+
     /**
      * @param  array<string, mixed>  $line
      */
@@ -36,6 +39,17 @@ class PackageExpansionService
         }
 
         if (! $package->isSellable()) {
+            throw new InvalidArgumentException(__('Package :package_id is unavailable.', ['package_id' => $package->id]));
+        }
+
+        $package->loadMissing('category');
+        $hasSoldPrice = array_key_exists('unit_price', $line) && $line['unit_price'] !== null;
+
+        if (
+            ! $hasSoldPrice
+            && $package->category !== null
+            && ! $this->branchMenus->forBranch((int) $order->branch_id)->categoryVisible($package->category)
+        ) {
             throw new InvalidArgumentException(__('Package :package_id is unavailable.', ['package_id' => $package->id]));
         }
 

@@ -97,6 +97,20 @@ it('creates a tenant from admin panel', function (): void {
     expect(Tenant::query()->where('subdomain', 'giza-grill')->exists())->toBeTrue();
 });
 
+it('updates tenant social links from the admin panel', function (): void {
+    $this->withToken($this->token)
+        ->patchJson("/api/v1/admin/tenants/{$this->tenant->id}", [
+            'social_links' => [
+                'facebook' => 'https://facebook.com/cairo.bistro',
+                'website' => 'https://cairo-bistro.example',
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.social_links.facebook', 'https://facebook.com/cairo.bistro')
+        ->assertJsonPath('data.social_links.website', 'https://cairo-bistro.example')
+        ->assertJsonPath('data.social_links.instagram', null);
+});
+
 it('updates tenant plan and status', function (): void {
     $staff = User::factory()->create([
         'tenant_id' => $this->tenant->id,

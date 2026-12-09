@@ -8,6 +8,7 @@ use App\Modules\POS\Orders\Support\OrderCharges;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use App\Modules\Tenant\Subscription\Services\SubscriptionService;
+use App\Modules\Tenant\Support\SocialLinks;
 use App\Shared\Support\Audit\AuditLogger;
 use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
@@ -28,6 +29,7 @@ class TenantSettingsService
         return [
             'name' => $tenant->name,
             'description' => $tenant->description,
+            'social_links' => $tenant->socialLinks(),
             'logo_url' => $tenant->logoUrl(),
             'subdomain' => $tenant->subdomain,
             'custom_domain' => $tenant->custom_domain,
@@ -65,6 +67,11 @@ class TenantSettingsService
         if (array_key_exists('description', $data)) {
             $updates['description'] = $data['description'];
             $auditFields[] = 'description';
+        }
+
+        if (array_key_exists('social_links', $data)) {
+            $updates['social_links'] = SocialLinks::merge($tenant->social_links, $data['social_links']);
+            $auditFields[] = 'social_links';
         }
 
         if (isset($data['locale'])) {

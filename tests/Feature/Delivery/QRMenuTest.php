@@ -54,6 +54,21 @@ it('includes the category photo on the public menu', function (): void {
         ->assertJsonPath('data.categories.0.photo_url', 'https://cdn.example/mains.jpg');
 });
 
+it('includes restaurant social links on the public menu', function (): void {
+    $this->tenant->update([
+        'social_links' => [
+            'instagram' => 'https://instagram.com/nile.kitchen',
+            'whatsapp' => 'https://wa.me/201001234567',
+        ],
+    ]);
+
+    $this->getJson("/api/v1/qr/{$this->table->qr_token}/menu")
+        ->assertOk()
+        ->assertJsonPath('data.restaurant.social_links.instagram', 'https://instagram.com/nile.kitchen')
+        ->assertJsonPath('data.restaurant.social_links.whatsapp', 'https://wa.me/201001234567')
+        ->assertJsonPath('data.restaurant.social_links.facebook', null);
+});
+
 it('returns menu for a valid qr token', function (): void {
     $this->getJson("/api/v1/qr/{$this->table->qr_token}/menu")
         ->assertOk()
@@ -101,29 +116,34 @@ it('places a pickup order via branch menu without a table', function (): void {
     expect($this->table->fresh()->status)->toBe('free');
 });
 
-it('filters branch menu to shared and branch-specific categories', function (): void {
+it('shows the same categories on every branch menu', function (): void {
     $otherBranch = Branch::factory()->create(['tenant_id' => $this->tenant->id]);
 
-    MenuCategory::factory()->create([
+    $shared = MenuCategory::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $otherBranch->id,
-        'name_ar' => 'فرع آخر',
+        'name_ar' => 'مشروبات',
         'is_visible' => true,
     ]);
 
     MenuItem::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'category_id' => MenuCategory::query()->where('name_ar', 'فرع آخر')->value('id'),
+        'category_id' => $shared->id,
         'is_available' => true,
     ]);
 
     $this->branch->refresh();
+    $otherBranch->refresh();
 
-    $response = $this->getJson("/api/v1/qr/{$this->branch->qr_menu_token}/menu")->assertOk();
+    $first = collect(
+        $this->getJson("/api/v1/qr/{$this->branch->qr_menu_token}/menu")->assertOk()->json('data.categories'),
+    )->pluck('name_ar');
+    $second = collect(
+        $this->getJson("/api/v1/qr/{$otherBranch->qr_menu_token}/menu")->assertOk()->json('data.categories'),
+    )->pluck('name_ar');
 
-    $categoryNames = collect($response->json('data.categories'))->pluck('name_ar');
-    expect($categoryNames)->toContain($this->category->name_ar);
-    expect($categoryNames)->not->toContain('فرع آخر');
+    expect($first->all())->toEqual($second->all());
+    expect($first)->toContain($this->category->name_ar);
+    expect($first)->toContain('مشروبات');
 });
 
 it('exposes qr_menu_url on branch listing for staff', function (): void {

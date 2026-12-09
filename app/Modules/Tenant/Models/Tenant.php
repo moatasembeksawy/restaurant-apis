@@ -6,6 +6,7 @@ namespace App\Modules\Tenant\Models;
 
 use App\Models\User;
 use App\Modules\Tenant\Subscription\Models\Subscription;
+use App\Modules\Tenant\Support\SocialLinks;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,7 @@ class Tenant extends Model implements HasMedia
     protected $fillable = [
         'name',
         'description',
+        'social_links',
         'logo_url',
         'subdomain',
         'custom_domain',
@@ -57,6 +59,7 @@ class Tenant extends Model implements HasMedia
     {
         return [
             'feature_flags' => 'array',
+            'social_links' => 'array',
             'trial_ends_at' => 'datetime',
             'grace_period_ends_at' => 'datetime',
             'custom_domain_verified_at' => 'datetime',
@@ -82,6 +85,12 @@ class Tenant extends Model implements HasMedia
         }
 
         return $this->logo_url;
+    }
+
+    /** @return array<string, string|null> */
+    public function socialLinks(): array
+    {
+        return SocialLinks::present($this->social_links);
     }
 
     // ── Plan limits ────────────────────────────────────────────────────────────

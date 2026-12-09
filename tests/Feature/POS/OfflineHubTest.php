@@ -33,7 +33,6 @@ beforeEach(function (): void {
     ]);
     $this->category = MenuCategory::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'branch_id' => $this->branch->id,
     ]);
     $this->menuItem = MenuItem::factory()->create([
         'tenant_id' => $this->tenant->id,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Orders\Services;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\ItemPartExpansionService;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
@@ -16,6 +17,7 @@ class OrderLineService
     public function __construct(
         private readonly PackageExpansionService $packages,
         private readonly ItemPartExpansionService $parts,
+        private readonly BranchMenuService $branchMenus,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ class OrderLineService
 
         $menuItemId = (int) ($line['menu_item_id'] ?? 0);
         $menuItem = MenuItem::query()->with([
+            'category',
             'parts.options.menuItem',
             'parts.options.ingredient',
             'parts.defaultMenuItem',
@@ -39,20 +42,21 @@ class OrderLineService
             throw new InvalidArgumentException('Menu item not found.');
         }
 
-        if ($menuItem->hasParts()) {
-            return $this->parts->addToOrder($order, $menuItem, $line);
+        $hasSoldPrice = array_key_exists('unit_price', $line) && $line['unit_price'] !== null;
+        $state = $this->branchMenus->forBranch((int) $order->branch_id);
+
+        if (! $hasSoldPrice && ! $state->itemAvailable($menuItem)) {
+            throw new InvalidArgumentException(__('Menu item :menu_item_id is unavailable.', ['menu_item_id' => $menuItem->id]));
         }
 
-        $hasSoldPrice = array_key_exists('unit_price', $line) && $line['unit_price'] !== null;
-
-        if (! $menuItem->is_available && ! $hasSoldPrice) {
-            throw new InvalidArgumentException(__('Menu item :menu_item_id is unavailable.', ['menu_item_id' => $menuItem->id]));
+        if ($menuItem->hasParts()) {
+            return $this->parts->addToOrder($order, $menuItem, $line);
         }
 
         $quantity = max(1, (int) ($line['quantity'] ?? 1));
         $unitPrice = $hasSoldPrice
             ? round((float) $line['unit_price'], 2)
-            : round((float) $menuItem->price, 2);
+            : round((float) $state->price($menuItem), 2);
 
         if ($unitPrice < 0) {
             throw new InvalidArgumentException('Item price cannot be negative.');

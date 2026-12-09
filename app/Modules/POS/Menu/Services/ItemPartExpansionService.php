@@ -15,6 +15,8 @@ use InvalidArgumentException;
 
 class ItemPartExpansionService
 {
+    public function __construct(private readonly BranchMenuService $branchMenus) {}
+
     /**
      * @param  array<string, mixed>  $line
      */
@@ -35,7 +37,8 @@ class ItemPartExpansionService
 
         $quantity = max(1, (int) ($line['quantity'] ?? 1));
         $resolved = $this->resolve($menuItem, $this->incomingSelections($line));
-        $catalogPrice = round((float) $menuItem->price + $resolved['extra_price'], 2);
+        $basePrice = round((float) $this->branchMenus->forBranch((int) $order->branch_id)->price($menuItem), 2);
+        $catalogPrice = round($basePrice + $resolved['extra_price'], 2);
         $unitPrice = array_key_exists('unit_price', $line) && $line['unit_price'] !== null
             ? round((float) $line['unit_price'], 2)
             : $catalogPrice;

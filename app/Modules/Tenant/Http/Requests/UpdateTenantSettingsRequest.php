@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenant\Http\Requests;
 
+use App\Modules\Tenant\Support\SocialLinks;
 use App\Shared\Support\Http\Requests\ApiFormRequest;
 
 class UpdateTenantSettingsRequest extends ApiFormRequest
@@ -14,6 +15,7 @@ class UpdateTenantSettingsRequest extends ApiFormRequest
         return [
             'name' => ['sometimes', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:1000'],
+            ...SocialLinks::rules(),
             'locale' => ['sometimes', 'in:ar,en'],
             'custom_domain' => ['nullable', 'string', 'max:255'],
             'whatsapp_phone_number_id' => ['nullable', 'string', 'max:50'],

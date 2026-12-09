@@ -24,7 +24,6 @@ class MenuCategory extends BaseModel implements HasMedia
 
     protected $fillable = [
         'tenant_id',
-        'branch_id',
         'name_ar',
         'name_en',
         'description_ar',

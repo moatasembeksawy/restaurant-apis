@@ -11,6 +11,7 @@ use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use App\Modules\Tenant\Services\TenantOnboardingService;
 use App\Modules\Tenant\Subscription\Models\Subscription;
+use App\Modules\Tenant\Support\SocialLinks;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -152,6 +153,13 @@ class TenantManagementService
 
         if (array_key_exists('description', $data)) {
             $updates['description'] = $data['description'];
+        }
+
+        if (array_key_exists('social_links', $data)) {
+            $updates['social_links'] = SocialLinks::merge(
+                $tenant->social_links,
+                $data['social_links'],
+            );
         }
 
         if (isset($data['subdomain']) && $data['subdomain'] !== $tenant->subdomain) {
@@ -346,6 +354,7 @@ class TenantManagementService
             'id' => $tenant->id,
             'name' => $tenant->name,
             'description' => $tenant->description,
+            'social_links' => $tenant->socialLinks(),
             'logo_url' => $tenant->logoUrl(),
             'subdomain' => $tenant->subdomain,
             'custom_domain' => $tenant->custom_domain,

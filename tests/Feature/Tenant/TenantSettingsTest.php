@@ -106,6 +106,60 @@ it('rejects duplicate custom domains', function (): void {
         ->assertJsonPath('errors.0.code', 'SETTINGS_UPDATE_FAILED');
 });
 
+it('returns empty social links until the owner sets them', function (): void {
+    $this->withToken($this->token)
+        ->getJson('/api/v1/settings')
+        ->assertOk()
+        ->assertJsonPath('data.social_links', [
+            'facebook' => null,
+            'instagram' => null,
+            'tiktok' => null,
+            'snapchat' => null,
+            'youtube' => null,
+            'x' => null,
+            'whatsapp' => null,
+            'website' => null,
+        ]);
+});
+
+it('updates social links and keeps links that were not sent', function (): void {
+    $this->withToken($this->token)
+        ->patchJson('/api/v1/settings', [
+            'social_links' => [
+                'facebook' => 'https://facebook.com/nile.kitchen',
+                'instagram' => 'https://instagram.com/nile.kitchen',
+                'whatsapp' => '+20 100 123 4567',
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.social_links.facebook', 'https://facebook.com/nile.kitchen')
+        ->assertJsonPath('data.social_links.whatsapp', 'https://wa.me/201001234567');
+
+    $this->withToken($this->token)
+        ->patchJson('/api/v1/settings', [
+            'social_links' => [
+                'tiktok' => 'https://www.tiktok.com/@nile.kitchen',
+                'facebook' => null,
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.social_links.facebook', null)
+        ->assertJsonPath('data.social_links.instagram', 'https://instagram.com/nile.kitchen')
+        ->assertJsonPath('data.social_links.tiktok', 'https://www.tiktok.com/@nile.kitchen')
+        ->assertJsonPath('data.social_links.whatsapp', 'https://wa.me/201001234567');
+});
+
+it('rejects invalid social links', function (): void {
+    $this->withToken($this->token)
+        ->patchJson('/api/v1/settings', [
+            'social_links' => [
+                'instagram' => 'not-a-url',
+                'linkedin' => 'https://linkedin.com/company/nile',
+            ],
+        ])
+        ->assertUnprocessable();
+});
+
 it('updates tenant tax and service charge settings', function (): void {
     $this->withToken($this->token)
         ->patchJson('/api/v1/settings', [
