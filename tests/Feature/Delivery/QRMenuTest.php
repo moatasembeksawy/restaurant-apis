@@ -180,7 +180,8 @@ it('places an order via qr menu', function (): void {
 
     $response->assertCreated()
         ->assertJsonPath('data.status', 'active')
-        ->assertJsonPath('data.fulfillment_type', 'dine_in');
+        ->assertJsonPath('data.fulfillment_type', 'dine_in')
+        ->assertJsonPath('data.daily_number', 1);
 
     expect(Order::query()->where('channel', 'qr')->first()->fulfillment_type)->toBe('dine_in');
     expect($this->table->fresh()->status)->toBe('occupied');

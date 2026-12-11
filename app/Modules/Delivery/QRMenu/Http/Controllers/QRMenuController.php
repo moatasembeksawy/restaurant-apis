@@ -68,6 +68,9 @@ class QRMenuController extends Controller
 
             return ApiResponse::created(new QRMenuOrderResource([
                 'order_id' => $order->id,
+                'daily_number' => $order->business_day_order_number !== null
+                    ? (int) $order->business_day_order_number
+                    : null,
                 'status' => $order->status,
                 'total' => $order->total,
                 'fulfillment_type' => $order->fulfillment_type,
