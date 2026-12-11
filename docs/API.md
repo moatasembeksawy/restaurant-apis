@@ -61,7 +61,22 @@ Supported operations: `order.created`, `order.item_added`, `order.item_updated`,
 
 `menu_items` in the snapshot include `parts`. Replay the same `selections` the cashier used: `part_id` plus `menu_item_id` for choice/swap, or `part_id` plus `ingredient_id` and `quantity` (grams) for weight. On `order.item_added`, `selections` may sit on the payload or on each item. A plain item with no parts ignores `selections`.
 
+`menu_items` also include `sizes` (`id`, `name_ar`, `price` with the branch override applied, `is_default`, `is_available`). Send the chosen `menu_item_size_id` on each line; omitting it sells the default size. When publishing to the LAN hub, send `item_name_ar` as `"name - size"` so kitchen tickets show the size before the cloud sync.
+
 Customers are not part of the snapshot. For offline delivery, send `customer_phone`, `customer_name`, `delivery_address`, and optional `district_id` on `order.created`. The server finds or creates the customer by phone. Address-only delivery is allowed (no customer record).
+
+---
+
+## Menu Item Sizes
+
+One dish sold in several sizes, each with its own price and optionally its own recipe.
+
+1. Create or update the item with `sizes`. One size is the default (`is_default`, or the first one). While sizes exist, the item `price` follows the default size.
+2. On update, send each kept size with its `id`. Sizes without an `id` are added; missing ones are deleted unless a package still uses them.
+3. Order lines send `menu_item_size_id`. The line stores `menu_item_size_id` and `size_name_ar`, and `item_name_ar` becomes `"بيتزا - كبير"`, so kitchen tickets, receipts, and sales reports show the size.
+4. A branch price override moves every size by the same amount: override `90` on a default of `80` sells the `100` size at `110`.
+5. `PUT /menu/items/{item}/recipe` with `menu_item_size_id` saves a size recipe. Sizes without one use the base recipe. Stock deducts the recipe of the size that was sold.
+6. Packages may set `menu_item_size_id` on fixed slots and choice options; order selections send `menu_item_size_id` with the `menu_item_id`.
 
 ---
 
@@ -328,18 +343,10 @@ Login — auth/login
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `email` | `required, email` |
-| `password` | `required, string, min:8` |
-| `device_name` | `nullable, string, max:100` |
+_None_
 
 ```json
-{
-    "email": "owner@nilerestaurant.eg",
-    "password": "SecurePass123!",
-    "device_name": "تابلت الكاشير ١"
-}
+{}
 ```
 
 ---
@@ -375,6 +382,86 @@ Update Password — auth/password
 {
     "current_password": "SecurePass123!",
     "password": "SecurePass123!"
+}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/forgot-password
+
+Forgot Password — auth/phone/forgot-password
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/reset-password
+
+Reset Password — auth/phone/reset-password
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/verification-notification
+
+Send — auth/phone/verification-notification
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
+#### `POST` /api/v1/auth/phone/verify
+
+Verify — auth/phone/verify
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `code` | `required, string, regex:/^\d{4,10}$/` |
+
+```json
+{
+    "code": "مثال"
 }
 ```
 
@@ -462,18 +549,10 @@ Store — customers
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `phone` | `required, string, max:20` |
-| `name` | `nullable, string, max:100` |
-| `default_address` | `nullable, string, max:500` |
+_None_
 
 ```json
-{
-    "phone": "+201012345678",
-    "name": "Downtown Branch",
-    "default_address": "مثال"
-}
+{}
 ```
 
 ---
@@ -538,7 +617,7 @@ Add an address for a customer. The district fee is returned for POS to display a
 
 | Parameter | Rules |
 |-----------|-------|
-| `district_id` | `required, integer, exists:districts,id,is_active,"1"` |
+| `district_id` | `required, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
 | `label` | `nullable, string, max:50` |
 | `address` | `required, string, max:500` |
 | `is_default` | `sometimes, boolean` |
@@ -578,7 +657,7 @@ Update — customers/{customer}/addresses/{address}
 
 | Parameter | Rules |
 |-----------|-------|
-| `district_id` | `sometimes, integer, exists:districts,id,is_active,"1"` |
+| `district_id` | `sometimes, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
 | `label` | `nullable, string, max:50` |
 | `address` | `sometimes, string, max:500` |
 | `is_default` | `sometimes, boolean` |
@@ -754,9 +833,31 @@ List every active rider with all non-cancelled assigned orders, plus unpaid orde
 
 ### Delivery · QR Menu
 
+#### `GET` /api/v1/qr-menu-themes
+
+Index — qr-menu-themes
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** `qr_menu`
+- **Path params:** _None_
+
+---
+
+#### `GET` /api/v1/qr-themes/{theme}/files/{filename}
+
+Public CSS file for a QR menu theme. No authentication. Load every files[].url from the public menu theme.
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`, `{filename}`
+
+---
+
 #### `GET` /api/v1/qr/{token}/menu
 
-Public QR menu for a table token. No authentication required. Items include parts so the customer can pick a side, drink, or fish.
+Public QR menu for a table or branch token. No authentication required. The branch includes phone, secondary_phone, and complaints_phone (explanations and complaints). theme is the CSS theme the restaurant is registered on (id plus CSS file URLs), or null. Items include available sizes (with branch prices) and parts so the customer can pick a size, side, drink, or fish.
 
 - **Auth:** None
 - **Permissions:** _None_
@@ -767,7 +868,7 @@ Public QR menu for a table token. No authentication required. Items include part
 
 #### `POST` /api/v1/qr/{token}/orders
 
-Place a dine-in or takeaway order from the public QR menu. Item selections use the same part_id payload as POS orders.
+Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.
 
 - **Auth:** None
 - **Permissions:** _None_
@@ -776,46 +877,7 @@ Place a dine-in or takeaway order from the public QR menu. Item selections use t
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `coupon_code` | `nullable, string, max:50` |
-| `items` | `required, array, min:1` |
-| `items.*.menu_item_id` | `required_without:items.*.package_id, nullable, integer` |
-| `items.*.package_id` | `required_without:items.*.menu_item_id, nullable, integer` |
-| `items.*.quantity` | `required, integer, min:1` |
-| `items.*.notes` | `nullable, string, max:255` |
-| `items.*.menu_item_ids` | `nullable, array` |
-| `items.*.menu_item_ids.*` | `integer` |
-| `items.*.slots` | `nullable, array` |
-| `items.*.selections` | `nullable, array` |
-| `items.*.selections.*.slot_id` | `nullable, integer` |
-| `items.*.selections.*.id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections` | `nullable, array` |
-| `items.*.package_selections.*.slot_id` | `nullable, integer` |
-| `items.*.package_selections.*.id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.package_selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections.*.quantity` | `nullable, integer, min:1` |
-| `items.*.slots.*.slot_id` | `nullable, integer` |
-| `items.*.slots.*.id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_ids` | `nullable, array` |
-| `items.*.slots.*.menu_item_ids.*` | `integer` |
-| `items.*.selections.*.part_id` | `nullable, integer` |
-| `items.*.selections.*.ingredient_id` | `nullable, integer` |
-| `items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
-| `customer_name` | `nullable, string, max:100` |
-| `customer_phone` | `nullable, string, max:20` |
-| `notes` | `nullable, string, max:500` |
-| `table_label` | `nullable, string, max:50` |
-| `fulfillment_type` | `nullable, in:takeaway,delivery` |
-| `delivery_address` | `required_if:fulfillment_type,delivery, nullable, string, max:500` |
+_None_
 
 ```json
 {
@@ -823,6 +885,7 @@ Place a dine-in or takeaway order from the public QR menu. Item selections use t
     "items": [
         {
             "menu_item_id": "{{menu_item_id}}",
+            "menu_item_size_id": "{{menu_item_size_id}}",
             "quantity": 2,
             "notes": "كشري",
             "selections": [
@@ -844,7 +907,8 @@ Place a dine-in or takeaway order from the public QR menu. Item selections use t
             "selections": [
                 {
                     "slot_id": 1,
-                    "menu_item_id": "{{menu_item_id}}"
+                    "menu_item_id": "{{menu_item_id}}",
+                    "menu_item_size_id": "{{menu_item_size_id}}"
                 }
             ]
         }
@@ -1769,7 +1833,7 @@ Warehouse dispatches a prepared voucher back to the restaurant. Deducts sent qua
 
 #### `GET` /api/v1/menu/items/{item}/cost
 
-Cost — menu/items/{item}/cost
+Food cost, overhead, full cost, and true margin. Pass ?menu_item_size_id= to cost one size against its own price and recipe.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
@@ -1781,6 +1845,7 @@ Cost — menu/items/{item}/cost
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `menu_item_size_id` | `nullable, integer` |
 | `start_date` | `nullable, date` |
 | `end_date` | `nullable, date, after_or_equal:start_date` |
 
@@ -1788,7 +1853,7 @@ Cost — menu/items/{item}/cost
 
 #### `GET` /api/v1/menu/items/{item}/recipe
 
-Show — menu/items/{item}/recipe
+Show the recipe and food cost. Pass ?menu_item_size_id= to see the recipe a size actually uses; inherits_base_recipe is true when that size has no recipe of its own. menu_price is the size price.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.view`
@@ -1800,6 +1865,7 @@ Show — menu/items/{item}/recipe
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `menu_item_size_id` | `nullable, integer` |
 | `start_date` | `nullable, date` |
 | `end_date` | `nullable, date, after_or_equal:start_date` |
 
@@ -1807,7 +1873,7 @@ Show — menu/items/{item}/recipe
 
 #### `PUT` /api/v1/menu/items/{item}/recipe
 
-Sync — menu/items/{item}/recipe
+Replace a recipe. Without menu_item_size_id this is the base recipe (lines required). With menu_item_size_id it replaces only that size recipe; send lines [] to remove it so the size uses the base recipe again. Stock deducts the size recipe when one exists, otherwise the base recipe.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `inventory.manage`
@@ -1816,21 +1882,10 @@ Sync — menu/items/{item}/recipe
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `lines` | `required, array, min:1` |
-| `lines.*.ingredient_id` | `required, integer` |
-| `lines.*.quantity` | `required, numeric, min:0.0001` |
+_None_
 
 ```json
-{
-    "lines": [
-        {
-            "ingredient_id": "{{ingredient_id}}",
-            "quantity": 2
-        }
-    ]
-}
+{}
 ```
 
 ---
@@ -1958,11 +2013,19 @@ POS or kitchen appends idempotent operations to the LAN event log. Kitchen displ
 | `operations.*.payload.items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `operations.*.payload.items.*.selections.*.menu_item_size_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.part_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.ingredient_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `operations.*.payload.selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.slots.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.slots.*.menu_item_size_id` | `nullable, integer` |
 | `operations.*.payload.item_name_ar` | `nullable, string` |
 | `operations.*.payload.items.*.item_name_ar` | `nullable, string` |
 
@@ -1982,8 +2045,9 @@ POS or kitchen appends idempotent operations to the LAN event log. Kitchen displ
                     {
                         "client_item_id": "{{offline_client_item_id}}",
                         "menu_item_id": "{{menu_item_id}}",
+                        "menu_item_size_id": "{{menu_item_size_id}}",
                         "quantity": 1,
-                        "item_name_ar": "كشري",
+                        "item_name_ar": "كشري - كبير",
                         "selections": [
                             {
                                 "part_id": 1,
@@ -2056,7 +2120,7 @@ Projected kitchen tickets from the local event log. Display local_number, never 
 
 #### `GET` /api/v1/hub/snapshot
 
-Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include parts from schema version 3.
+Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include sizes and parts from schema version 3.
 
 - **Auth:** X-Hub-Token
 - **Permissions:** _None_
@@ -2089,6 +2153,7 @@ POS uploads the latest GET /offline/bootstrap payload to the hub while internet 
                 "id": "{{menu_item_id}}",
                 "name_ar": "كشري",
                 "price": 50,
+                "sizes": [],
                 "parts": []
             }
         ]
@@ -2175,6 +2240,65 @@ Queue — kitchen/queue
 
 ---
 
+#### `GET` /api/v1/menu/branches/{branch}
+
+Show — menu/branches/{branch}
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `menu.view`
+- **Plan features:** _None_
+- **Path params:** `{branch}`
+
+---
+
+#### `PUT` /api/v1/menu/branches/{branch}/categories/{category}
+
+Update Category — menu/branches/{branch}/categories/{category}
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `menu.update`
+- **Plan features:** _None_
+- **Path params:** `{branch}`, `{category}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `is_visible` | `required, boolean` |
+
+```json
+{
+    "is_visible": true
+}
+```
+
+---
+
+#### `PUT` /api/v1/menu/branches/{branch}/items/{item}
+
+Update Item — menu/branches/{branch}/items/{item}
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `menu.update`
+- **Plan features:** _None_
+- **Path params:** `{branch}`, `{item}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `is_available` | `required, boolean` |
+| `price` | `nullable, numeric, min:0` |
+
+```json
+{
+    "is_available": true,
+    "price": 45
+}
+```
+
+---
+
 #### `GET` /api/v1/menu/categories
 
 Index — menu/categories
@@ -2183,6 +2307,12 @@ Index — menu/categories
 - **Permissions:** `menu.view`
 - **Plan features:** _None_
 - **Path params:** _None_
+
+**Query parameters**
+
+| Parameter | Rules |
+|-----------|-------|
+| `branch_id` | `nullable, integer` |
 
 ---
 
@@ -2203,15 +2333,13 @@ Store — menu/categories
 | `name_en` | `nullable, string, max:100` |
 | `description_ar` | `nullable, string` |
 | `sort_order` | `integer, min:0` |
-| `branch_id` | `nullable, integer` |
 
 ```json
 {
     "name_ar": "كشري",
     "name_en": "Koshary",
     "description_ar": "مثال",
-    "sort_order": 1,
-    "branch_id": "{{branch_id}}"
+    "sort_order": 1
 }
 ```
 
@@ -2337,7 +2465,7 @@ Upload Photo — menu/categories/{category}/photo
 
 #### `GET` /api/v1/menu/items
 
-List menu items with parts. Items without parts order the same way they always have.
+List menu items with sizes and parts. With branch_id, item and size prices include that branch price override. Items without sizes or parts order the same way they always have.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.view`
@@ -2350,12 +2478,13 @@ List menu items with parts. Items without parts order the same way they always h
 |-----------|-------|
 | `category_id` | `nullable, integer` |
 | `available_only` | `nullable, boolean` |
+| `branch_id` | `nullable, integer` |
 
 ---
 
 #### `POST` /api/v1/menu/items
 
-Create a menu item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.
+Create a menu item. Send sizes (name_ar, price, optional is_default, is_available, sort_order) when the same dish sells in several sizes; price is then optional and becomes the default size price. Omit sizes for a single-price item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.create`
@@ -2370,10 +2499,19 @@ Create a menu item. Omit parts for a normal plate. Send parts only when the cash
 | `name_ar` | `required, string, max:150` |
 | `name_en` | `nullable, string, max:150` |
 | `description_ar` | `nullable, string` |
-| `price` | `required, numeric, min:0` |
+| `price` | `required_without:sizes, nullable, numeric, min:0` |
 | `cost_price` | `nullable, numeric, min:0` |
 | `preparation_time` | `integer, min:1, max:120` |
 | `sort_order` | `integer, min:0` |
+| `sizes` | `sometimes, array, max:20` |
+| `sizes.*.id` | `nullable, integer` |
+| `sizes.*.name_ar` | `required, string, max:100, distinct` |
+| `sizes.*.name_en` | `nullable, string, max:100` |
+| `sizes.*.price` | `required, numeric, min:0` |
+| `sizes.*.cost_price` | `nullable, numeric, min:0` |
+| `sizes.*.is_default` | `sometimes, boolean` |
+| `sizes.*.is_available` | `sometimes, boolean` |
+| `sizes.*.sort_order` | `nullable, integer, min:0` |
 | `parts` | `sometimes, array` |
 | `parts.*.type` | `required, in:fixed,choice,swap,weight` |
 | `parts.*.name_ar` | `nullable, string, max:150` |
@@ -2406,6 +2544,30 @@ Create a menu item. Omit parts for a normal plate. Send parts only when the cash
     "cost_price": 45,
     "preparation_time": 15,
     "sort_order": 1,
+    "sizes": [
+        {
+            "name_ar": "صغير",
+            "name_en": "Small",
+            "price": 35,
+            "is_available": true,
+            "sort_order": 0
+        },
+        {
+            "name_ar": "وسط",
+            "name_en": "Medium",
+            "price": 45,
+            "is_default": true,
+            "is_available": true,
+            "sort_order": 1
+        },
+        {
+            "name_ar": "كبير",
+            "name_en": "Large",
+            "price": 60,
+            "is_available": true,
+            "sort_order": 2
+        }
+    ],
     "parts": [
         {
             "type": "fixed",
@@ -2482,7 +2644,7 @@ Destroy — menu/items/{item}
 
 #### `GET` /api/v1/menu/items/{item}
 
-Show a menu item, including parts and is_sellable when parts are loaded.
+Show a menu item, including sizes, parts, and is_sellable when parts are loaded.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.view`
@@ -2493,7 +2655,7 @@ Show a menu item, including parts and is_sellable when parts are loaded.
 
 #### `PATCH` /api/v1/menu/items/{item}
 
-Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them.
+Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them. Sending sizes replaces the size list: keep a size by sending its id, add one without an id, and leave one out to delete it. A size used by a package cannot be deleted. Omit sizes to leave them unchanged; while an item has sizes, its price follows the default size.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.update`
@@ -2513,6 +2675,15 @@ Update a menu item. Omit parts to leave them unchanged. Sending parts replaces t
 | `preparation_time` | `sometimes, integer, min:1` |
 | `sort_order` | `sometimes, integer, min:0` |
 | `category_id` | `sometimes, integer` |
+| `sizes` | `sometimes, array, max:20` |
+| `sizes.*.id` | `nullable, integer` |
+| `sizes.*.name_ar` | `required, string, max:100, distinct` |
+| `sizes.*.name_en` | `nullable, string, max:100` |
+| `sizes.*.price` | `required, numeric, min:0` |
+| `sizes.*.cost_price` | `nullable, numeric, min:0` |
+| `sizes.*.is_default` | `sometimes, boolean` |
+| `sizes.*.is_available` | `sometimes, boolean` |
+| `sizes.*.sort_order` | `nullable, integer, min:0` |
 | `parts` | `sometimes, array` |
 | `parts.*.type` | `required, in:fixed,choice,swap,weight` |
 | `parts.*.name_ar` | `nullable, string, max:150` |
@@ -2546,6 +2717,24 @@ Update a menu item. Omit parts to leave them unchanged. Sending parts replaces t
     "preparation_time": 15,
     "sort_order": 1,
     "category_id": "{{category_id}}",
+    "sizes": [
+        {
+            "id": "{{menu_item_size_id}}",
+            "name_ar": "وسط",
+            "name_en": "Medium",
+            "price": 50,
+            "is_default": true,
+            "is_available": true,
+            "sort_order": 0
+        },
+        {
+            "name_ar": "عائلي",
+            "name_en": "Family",
+            "price": 90,
+            "is_available": true,
+            "sort_order": 1
+        }
+    ],
     "parts": [
         {
             "type": "fixed",
@@ -2611,7 +2800,7 @@ Update a menu item. Omit parts to leave them unchanged. Sending parts replaces t
 
 #### `PUT` /api/v1/menu/items/{item}
 
-Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them.
+Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them. Sending sizes replaces the size list: keep a size by sending its id, add one without an id, and leave one out to delete it. A size used by a package cannot be deleted. Omit sizes to leave them unchanged; while an item has sizes, its price follows the default size.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.update`
@@ -2631,6 +2820,15 @@ Update a menu item. Omit parts to leave them unchanged. Sending parts replaces t
 | `preparation_time` | `sometimes, integer, min:1` |
 | `sort_order` | `sometimes, integer, min:0` |
 | `category_id` | `sometimes, integer` |
+| `sizes` | `sometimes, array, max:20` |
+| `sizes.*.id` | `nullable, integer` |
+| `sizes.*.name_ar` | `required, string, max:100, distinct` |
+| `sizes.*.name_en` | `nullable, string, max:100` |
+| `sizes.*.price` | `required, numeric, min:0` |
+| `sizes.*.cost_price` | `nullable, numeric, min:0` |
+| `sizes.*.is_default` | `sometimes, boolean` |
+| `sizes.*.is_available` | `sometimes, boolean` |
+| `sizes.*.sort_order` | `nullable, integer, min:0` |
 | `parts` | `sometimes, array` |
 | `parts.*.type` | `required, in:fixed,choice,swap,weight` |
 | `parts.*.name_ar` | `nullable, string, max:150` |
@@ -2664,6 +2862,24 @@ Update a menu item. Omit parts to leave them unchanged. Sending parts replaces t
     "preparation_time": 15,
     "sort_order": 1,
     "category_id": "{{category_id}}",
+    "sizes": [
+        {
+            "id": "{{menu_item_size_id}}",
+            "name_ar": "وسط",
+            "name_en": "Medium",
+            "price": 50,
+            "is_default": true,
+            "is_available": true,
+            "sort_order": 0
+        },
+        {
+            "name_ar": "عائلي",
+            "name_en": "Family",
+            "price": 90,
+            "is_available": true,
+            "sort_order": 1
+        }
+    ],
     "parts": [
         {
             "type": "fixed",
@@ -2800,7 +3016,7 @@ Index — menu/packages
 
 #### `POST` /api/v1/menu/packages
 
-Store — menu/packages
+Create a package. A fixed slot or a choice option may set menu_item_size_id to sell a specific size (for example Small and Large pizza as two options with different extra_price). Without it the item default size is used.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.create`
@@ -2822,6 +3038,7 @@ Store — menu/packages
 | `slots` | `required, array, min:1` |
 | `slots.*.type` | `required, in:fixed,choice` |
 | `slots.*.menu_item_id` | `required_if:slots.*.type,fixed, nullable, integer` |
+| `slots.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.quantity` | `nullable, integer, min:1` |
 | `slots.*.name_ar` | `nullable, string, max:150` |
 | `slots.*.name_en` | `nullable, string, max:150` |
@@ -2830,6 +3047,7 @@ Store — menu/packages
 | `slots.*.sort_order` | `nullable, integer, min:0` |
 | `slots.*.options` | `exclude_unless:slots.*.type,choice, required, array, min:1` |
 | `slots.*.options.*.menu_item_id` | `required, integer` |
+| `slots.*.options.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.options.*.extra_price` | `nullable, numeric, min:0` |
 | `slots.*.options.*.is_available` | `sometimes, boolean` |
 | `slots.*.options.*.sort_order` | `nullable, integer, min:0` |
@@ -2848,6 +3066,7 @@ Store — menu/packages
         {
             "type": "fixed",
             "menu_item_id": "{{menu_item_id}}",
+            "menu_item_size_id": 1,
             "quantity": 2,
             "name_ar": "كشري",
             "name_en": "Koshary",
@@ -2856,6 +3075,7 @@ Store — menu/packages
             "sort_order": 1,
             "options": [],
             "options.*.menu_item_id": 1,
+            "options.*.menu_item_size_id": 1,
             "options.*.extra_price": 1,
             "options.*.is_available": true,
             "options.*.sort_order": 1
@@ -2890,7 +3110,7 @@ Show — menu/packages/{package}
 
 #### `PATCH` /api/v1/menu/packages/{package}
 
-Update — menu/packages/{package}
+Update a package. Sending slots replaces them all. Slots and options may set menu_item_size_id; the size must belong to that menu item.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.update`
@@ -2912,6 +3132,7 @@ Update — menu/packages/{package}
 | `slots` | `sometimes, array, min:1` |
 | `slots.*.type` | `required_with:slots, in:fixed,choice` |
 | `slots.*.menu_item_id` | `required_if:slots.*.type,fixed, nullable, integer` |
+| `slots.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.quantity` | `nullable, integer, min:1` |
 | `slots.*.name_ar` | `nullable, string, max:150` |
 | `slots.*.name_en` | `nullable, string, max:150` |
@@ -2920,6 +3141,7 @@ Update — menu/packages/{package}
 | `slots.*.sort_order` | `nullable, integer, min:0` |
 | `slots.*.options` | `exclude_unless:slots.*.type,choice, required, array, min:1` |
 | `slots.*.options.*.menu_item_id` | `required, integer` |
+| `slots.*.options.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.options.*.extra_price` | `nullable, numeric, min:0` |
 | `slots.*.options.*.is_available` | `sometimes, boolean` |
 | `slots.*.options.*.sort_order` | `nullable, integer, min:0` |
@@ -2938,6 +3160,7 @@ Update — menu/packages/{package}
         {
             "type": "fixed",
             "menu_item_id": "{{menu_item_id}}",
+            "menu_item_size_id": 1,
             "quantity": 2,
             "name_ar": "كشري",
             "name_en": "Koshary",
@@ -2946,6 +3169,7 @@ Update — menu/packages/{package}
             "sort_order": 1,
             "options": [],
             "options.*.menu_item_id": 1,
+            "options.*.menu_item_size_id": 1,
             "options.*.extra_price": 1,
             "options.*.is_available": true,
             "options.*.sort_order": 1
@@ -2958,7 +3182,7 @@ Update — menu/packages/{package}
 
 #### `PUT` /api/v1/menu/packages/{package}
 
-Update — menu/packages/{package}
+Update a package. Sending slots replaces them all. Slots and options may set menu_item_size_id; the size must belong to that menu item.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.update`
@@ -2980,6 +3204,7 @@ Update — menu/packages/{package}
 | `slots` | `sometimes, array, min:1` |
 | `slots.*.type` | `required_with:slots, in:fixed,choice` |
 | `slots.*.menu_item_id` | `required_if:slots.*.type,fixed, nullable, integer` |
+| `slots.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.quantity` | `nullable, integer, min:1` |
 | `slots.*.name_ar` | `nullable, string, max:150` |
 | `slots.*.name_en` | `nullable, string, max:150` |
@@ -2988,6 +3213,7 @@ Update — menu/packages/{package}
 | `slots.*.sort_order` | `nullable, integer, min:0` |
 | `slots.*.options` | `exclude_unless:slots.*.type,choice, required, array, min:1` |
 | `slots.*.options.*.menu_item_id` | `required, integer` |
+| `slots.*.options.*.menu_item_size_id` | `nullable, integer` |
 | `slots.*.options.*.extra_price` | `nullable, numeric, min:0` |
 | `slots.*.options.*.is_available` | `sometimes, boolean` |
 | `slots.*.options.*.sort_order` | `nullable, integer, min:0` |
@@ -3006,6 +3232,7 @@ Update — menu/packages/{package}
         {
             "type": "fixed",
             "menu_item_id": "{{menu_item_id}}",
+            "menu_item_size_id": 1,
             "quantity": 2,
             "name_ar": "كشري",
             "name_en": "Koshary",
@@ -3014,6 +3241,7 @@ Update — menu/packages/{package}
             "sort_order": 1,
             "options": [],
             "options.*.menu_item_id": 1,
+            "options.*.menu_item_size_id": 1,
             "options.*.extra_price": 1,
             "options.*.is_available": true,
             "options.*.sort_order": 1
@@ -3383,7 +3611,7 @@ _None_
 
 #### `GET` /api/v1/offline/bootstrap
 
-Download the branch snapshot required by an offline POS: pricing, menu (including item parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items.
+Download the branch snapshot required by an offline POS: pricing, menu (including item sizes and parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items; menu_items also carry sizes, and package slots and options carry menu_item_size_id.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `orders.create`
@@ -3483,7 +3711,7 @@ Advertise the hub LAN URL while online so POS and kitchen tablets can discover i
 
 #### `POST` /api/v1/offline/sync
 
-Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.
+Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send menu_item_size_id from the snapshot sizes, and selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `orders.create`
@@ -3566,11 +3794,19 @@ Upload up to 100 queued offline operations. Supported types: order.created, orde
 | `operations.*.payload.items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `operations.*.payload.items.*.selections.*.menu_item_size_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.part_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.ingredient_id` | `nullable, integer` |
 | `operations.*.payload.selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `operations.*.payload.selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `operations.*.payload.selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.items.*.slots.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `operations.*.payload.slots.*.menu_item_size_id` | `nullable, integer` |
 
 ```json
 {
@@ -3588,6 +3824,7 @@ Upload up to 100 queued offline operations. Supported types: order.created, orde
                 "items": [
                     {
                         "menu_item_id": "{{menu_item_id}}",
+                        "menu_item_size_id": "{{menu_item_size_id}}",
                         "quantity": 2,
                         "notes": "Created while offline",
                         "selections": [
@@ -3637,7 +3874,7 @@ Index — orders
 
 #### `POST` /api/v1/orders
 
-Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults.
+Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes "name - size". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `orders.create`
@@ -3690,6 +3927,10 @@ Create a new order with line items (dine-in, delivery, aggregator, etc.). Sendin
 | `items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `items.*.selections.*.menu_item_size_id` | `nullable, integer` |
+| `items.*.menu_item_size_id` | `nullable, integer` |
+| `items.*.package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `items.*.slots.*.menu_item_size_id` | `nullable, integer` |
 
 ```json
 {
@@ -3707,6 +3948,7 @@ Create a new order with line items (dine-in, delivery, aggregator, etc.). Sendin
     "items": [
         {
             "menu_item_id": "{{menu_item_id}}",
+            "menu_item_size_id": "{{menu_item_size_id}}",
             "quantity": 2,
             "notes": "كشري",
             "selections": [
@@ -3728,13 +3970,15 @@ Create a new order with line items (dine-in, delivery, aggregator, etc.). Sendin
             "selections": [
                 {
                     "slot_id": 1,
-                    "menu_item_id": "{{menu_item_id}}"
+                    "menu_item_id": "{{menu_item_id}}",
+                    "menu_item_size_id": "{{menu_item_size_id}}"
                 }
             ],
             "package_selections": [
                 {
                     "slot_id": 1,
                     "menu_item_id": "{{menu_item_id}}",
+                    "menu_item_size_id": "{{menu_item_size_id}}",
                     "quantity": 1
                 }
             ]
@@ -3840,7 +4084,7 @@ Update — orders/{order}
 
 #### `POST` /api/v1/orders/{order}/items
 
-Add a line to an open order. Same selections as order create: part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.
+Add a line to an open order. Same payload as order create: menu_item_size_id for a sized item, part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `orders.update`
@@ -3881,6 +4125,10 @@ Add a line to an open order. Same selections as order create: part_id + menu_ite
 | `selections.*.quantity` | `nullable, numeric, min:0.0001` |
 | `selections.*.weight` | `nullable, numeric, min:0.0001` |
 | `selections.*.grams` | `nullable, numeric, min:0.0001` |
+| `selections.*.menu_item_size_id` | `nullable, integer` |
+| `menu_item_size_id` | `nullable, integer` |
+| `package_selections.*.menu_item_size_id` | `nullable, integer` |
+| `slots.*.menu_item_size_id` | `nullable, integer` |
 
 ```json
 {
@@ -3920,7 +4168,8 @@ Add a line to an open order. Same selections as order create: part_id + menu_ite
             "menu_item_id": "{{menu_item_id}}",
             "quantity": 1
         }
-    ]
+    ],
+    "menu_item_size_id": "{{menu_item_size_id}}"
 }
 ```
 
@@ -4707,6 +4956,135 @@ Stats — admin/dashboard
 
 ---
 
+#### `GET` /api/v1/admin/qr-menu-themes
+
+List QR menu themes. Each theme has an id, slug, active flag, restaurant count, and CSS files.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+---
+
+#### `POST` /api/v1/admin/qr-menu-themes
+
+Create a QR menu theme. Send one or more CSS files (lowercase names such as theme.css). The theme id is the id restaurants register on.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `name` | `required, string, max:80` |
+| `slug` | `required, string, max:50, regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/, unique:qr_menu_themes,slug` |
+| `description` | `nullable, string, max:500` |
+| `is_active` | `sometimes, boolean` |
+| `files` | `required, array, min:1, max:10` |
+| `files.*` | `file, max:512` |
+
+```json
+{
+    "name": "Downtown Branch",
+    "slug": "مثال",
+    "description": "مثال",
+    "is_active": true,
+    "files": []
+}
+```
+
+---
+
+#### `DELETE` /api/v1/admin/qr-menu-themes/{theme}
+
+Delete a theme and its CSS files. Restaurants registered on it are unregistered.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`
+
+---
+
+#### `GET` /api/v1/admin/qr-menu-themes/{theme}
+
+Show one QR menu theme, including its CSS file URLs.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`
+
+---
+
+#### `PATCH` /api/v1/admin/qr-menu-themes/{theme}
+
+Update a theme name, slug, description, or is_active flag. CSS files are unchanged.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `name` | `sometimes, string, max:80` |
+| `slug` | `sometimes, string, max:50, regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/, unique:qr_menu_themes,slug,NULL,id` |
+| `description` | `nullable, string, max:500` |
+| `is_active` | `sometimes, boolean` |
+
+```json
+{
+    "name": "Downtown Branch",
+    "slug": "مثال",
+    "description": "مثال",
+    "is_active": true
+}
+```
+
+---
+
+#### `POST` /api/v1/admin/qr-menu-themes/{theme}/files
+
+Add CSS files to a theme. Uploading an existing filename replaces that file.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `files` | `required, array, min:1, max:10` |
+| `files.*` | `file, max:512` |
+
+```json
+{
+    "files": []
+}
+```
+
+---
+
+#### `DELETE` /api/v1/admin/qr-menu-themes/{theme}/files/{file}
+
+Remove one CSS file. A theme must keep at least one file.
+
+- **Auth:** Admin Bearer token
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** `{theme}`, `{file}`
+
+---
+
 #### `GET` /api/v1/admin/tenants
 
 Index — admin/tenants
@@ -4739,44 +5117,10 @@ Store — admin/tenants
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `restaurant_name` | `required, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `subdomain` | `nullable, string, max:50, alpha_dash` |
-| `locale` | `nullable, in:ar,en` |
-| `owner_name` | `required, string, max:100` |
-| `owner_email` | `required, email, max:255` |
-| `owner_password` | `required, string, min:8, max:100` |
-| `owner_phone` | `nullable, string, max:20` |
-| `branch_name` | `nullable, string, max:100` |
-| `branch_name_ar` | `nullable, string, max:100` |
-| `branch_description` | `nullable, string, max:1000` |
-| `branch_address` | `nullable, string, max:255` |
-| `branch_phone` | `nullable, string, max:20` |
-| `timezone` | `nullable, timezone` |
-| `plan` | `nullable, in:starter,growth,pro,enterprise` |
-| `status` | `nullable, in:active,trial,grace_period,suspended` |
+_None_
 
 ```json
-{
-    "restaurant_name": "مطعم النيل",
-    "description": "مثال",
-    "subdomain": "nilerestaurant",
-    "locale": "ar",
-    "owner_name": "محمد أحمد",
-    "owner_email": "owner@nilerestaurant.eg",
-    "owner_password": "SecurePass123!",
-    "owner_phone": "+201012345678",
-    "branch_name": "فرع وسط البلد",
-    "branch_name_ar": "فرع وسط البلد",
-    "branch_description": "مثال",
-    "branch_address": "شارع قصر النيل، وسط البلد، القاهرة",
-    "branch_phone": "+201012345678",
-    "timezone": "Africa/Cairo",
-    "plan": "starter",
-    "status": "active"
-}
+{}
 ```
 
 ---
@@ -4803,22 +5147,10 @@ Update — admin/tenants/{tenant}
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `name` | `sometimes, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `subdomain` | `sometimes, string, max:50, alpha_dash` |
-| `locale` | `sometimes, in:ar,en` |
-| `custom_domain` | `nullable, string, max:255` |
+_None_
 
 ```json
-{
-    "name": "Downtown Branch",
-    "description": "مثال",
-    "subdomain": "nilerestaurant",
-    "locale": "ar",
-    "custom_domain": "menu.nilerestaurant.com"
-}
+{}
 ```
 
 ---
@@ -4988,6 +5320,8 @@ Store — branches
 | `description` | `nullable, string, max:1000` |
 | `address` | `nullable, string, max:255` |
 | `phone` | `nullable, string, max:20` |
+| `secondary_phone` | `nullable, string, max:20` |
+| `complaints_phone` | `nullable, string, max:20` |
 | `timezone` | `nullable, timezone` |
 | `tax_rate` | `nullable, numeric, min:0, max:100` |
 | `tax_rate_applies_to` | `nullable, array` |
@@ -5003,6 +5337,8 @@ Store — branches
     "description": "مثال",
     "address": "منطقة المعادي، القاهرة",
     "phone": "+201012345678",
+    "secondary_phone": "+201098765432",
+    "complaints_phone": "+201155667788",
     "timezone": "Africa/Cairo",
     "tax_rate": 14,
     "tax_rate_applies_to": [
@@ -5037,6 +5373,8 @@ Update — branches/{branch}
 | `description` | `nullable, string, max:1000` |
 | `address` | `nullable, string, max:255` |
 | `phone` | `nullable, string, max:20` |
+| `secondary_phone` | `nullable, string, max:20` |
+| `complaints_phone` | `nullable, string, max:20` |
 | `timezone` | `nullable, timezone` |
 | `is_active` | `sometimes, boolean` |
 | `tax_rate` | `nullable, numeric, min:0, max:100` |
@@ -5053,6 +5391,8 @@ Update — branches/{branch}
     "description": "مثال",
     "address": "منطقة المعادي، القاهرة",
     "phone": "+201012345678",
+    "secondary_phone": "+201098765432",
+    "complaints_phone": "+201155667788",
     "timezone": "Africa/Cairo",
     "is_active": true,
     "tax_rate": 14,
@@ -5508,6 +5848,17 @@ Health — ops/health
 
 ---
 
+#### `GET` /api/v1/pages
+
+Index — pages
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** _None_
+- **Plan features:** _None_
+- **Path params:** _None_
+
+---
+
 #### `GET` /api/v1/permissions
 
 Index — permissions
@@ -5720,7 +6071,7 @@ Detach Permission — roles/{role}/permissions/{permission}
 
 #### `GET` /api/v1/settings
 
-Show — settings
+Restaurant settings. qr_menu_theme is the theme this restaurant is registered on, or null.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** _None_
@@ -5731,7 +6082,7 @@ Show — settings
 
 #### `PATCH` /api/v1/settings
 
-Update — settings
+Update restaurant settings. Send qr_menu_theme_id to register on an active theme, or null to unregister.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** _None_
@@ -5740,42 +6091,10 @@ Update — settings
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `name` | `sometimes, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `locale` | `sometimes, in:ar,en` |
-| `custom_domain` | `nullable, string, max:255` |
-| `whatsapp_phone_number_id` | `nullable, string, max:50` |
-| `talabat_webhook_secret` | `nullable, string, max:255` |
-| `elmenus_webhook_secret` | `nullable, string, max:255` |
-| `tax_rate` | `sometimes, numeric, min:0, max:100` |
-| `tax_rate_applies_to` | `sometimes, array` |
-| `tax_rate_applies_to.*` | `in:dine_in,takeaway,delivery` |
-| `service_charge_rate` | `sometimes, numeric, min:0, max:100` |
-| `service_charge_applies_to` | `sometimes, array` |
-| `service_charge_applies_to.*` | `in:dine_in,takeaway,delivery` |
+_None_
 
 ```json
-{
-    "name": "Downtown Branch",
-    "description": "مثال",
-    "locale": "ar",
-    "custom_domain": "menu.nilerestaurant.com",
-    "whatsapp_phone_number_id": "+201012345678",
-    "talabat_webhook_secret": "kitchen-secret-12345678",
-    "elmenus_webhook_secret": "kitchen-secret-12345678",
-    "tax_rate": 14,
-    "tax_rate_applies_to": [
-        "dine_in",
-        "takeaway",
-        "delivery"
-    ],
-    "service_charge_rate": 12,
-    "service_charge_applies_to": [
-        "dine_in"
-    ]
-}
+{}
 ```
 
 ---
@@ -5793,7 +6112,7 @@ List delivery districts and their fees for a branch. Pass branch_id (defaults to
 
 | Parameter | Rules |
 |-----------|-------|
-| `branch_id` | `nullable, integer, exists:branches,id` |
+| `branch_id` | `nullable, integer, exists:branches,id,tenant_id,"0"` |
 | `is_active` | `nullable, boolean` |
 
 ---
@@ -6371,42 +6690,10 @@ Self-service restaurant onboarding. Creates tenant, owner account, and default b
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `restaurant_name` | `required, string, max:150` |
-| `description` | `nullable, string, max:1000` |
-| `subdomain` | `nullable, string, max:50, alpha_dash` |
-| `locale` | `nullable, in:ar,en` |
-| `owner_name` | `required, string, max:100` |
-| `owner_email` | `required, email, max:255` |
-| `owner_password` | `required, string, min:8, max:100` |
-| `owner_phone` | `nullable, string, max:20` |
-| `branch_name` | `nullable, string, max:100` |
-| `branch_name_ar` | `nullable, string, max:100` |
-| `branch_description` | `nullable, string, max:1000` |
-| `branch_address` | `nullable, string, max:255` |
-| `branch_phone` | `nullable, string, max:20` |
-| `timezone` | `nullable, timezone` |
-| `kitchen_device_secret` | `nullable, string, min:8, max:64` |
+_None_
 
 ```json
-{
-    "restaurant_name": "مطعم النيل",
-    "description": "مثال",
-    "subdomain": "nilerestaurant",
-    "locale": "ar",
-    "owner_name": "محمد أحمد",
-    "owner_email": "owner@nilerestaurant.eg",
-    "owner_password": "SecurePass123!",
-    "owner_phone": "+201012345678",
-    "branch_name": "فرع وسط البلد",
-    "branch_name_ar": "فرع وسط البلد",
-    "branch_description": "مثال",
-    "branch_address": "شارع قصر النيل، وسط البلد، القاهرة",
-    "branch_phone": "+201012345678",
-    "timezone": "Africa/Cairo",
-    "kitchen_device_secret": "kitchen-secret-12345678"
-}
+{}
 ```
 
 ---

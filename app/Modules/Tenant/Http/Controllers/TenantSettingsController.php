@@ -27,11 +27,17 @@ class TenantSettingsController extends Controller
         private readonly CustomDomainService $domains,
     ) {}
 
+    /**
+     * Restaurant settings. qr_menu_theme is the theme this restaurant is registered on, or null.
+     */
     public function show(Request $request): JsonResponse
     {
         return ApiResponse::success(new TenantSettingsResource($this->settings->show(app('tenant'))));
     }
 
+    /**
+     * Update restaurant settings. Send qr_menu_theme_id to register on a theme, or null to unregister.
+     */
     public function update(UpdateTenantSettingsRequest $request): JsonResponse
     {
         $this->authorizeOwner($request);

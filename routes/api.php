@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Delivery\Aggregators\Http\Controllers\AggregatorWebhookController;
 use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuController;
+use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuThemeFileController;
 use App\Modules\Delivery\WhatsApp\Http\Controllers\WhatsAppWebhookController;
 use App\Modules\POS\Offline\Http\Controllers\LocalHubController;
 use App\Modules\Tenant\Http\Controllers\FawryWebhookController;
@@ -63,6 +64,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('{token}/menu', [QRMenuController::class, 'show']);
         Route::post('{token}/orders', [QRMenuController::class, 'placeOrder']);
     });
+
+    Route::get('qr-themes/{theme}/files/{filename}', [QRMenuThemeFileController::class, 'show'])
+        ->whereNumber('theme')
+        ->where('filename', '[a-z0-9][a-z0-9_-]{0,40}\.css');
 
     // ── Inbound webhooks ───────────────────────────────────────────────────────
     Route::prefix('webhook')->group(function (): void {

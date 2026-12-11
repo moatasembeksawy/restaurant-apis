@@ -29,6 +29,7 @@ class QRMenuService
         private readonly OrderPlacementService $orders,
         private readonly CustomerService $customers,
         private readonly BranchMenuService $branchMenus,
+        private readonly QRMenuThemeService $themes,
     ) {}
 
     /**
@@ -145,10 +146,12 @@ class QRMenuService
             ->all();
 
         $table = $context->table;
+        $tenant->loadMissing('qrMenuTheme.files');
 
         return [
             'source' => $table ? 'table' : 'branch',
             'menu_url' => $this->publicMenuUrl($table?->qr_token ?? $branch->qr_menu_token),
+            'theme' => $this->themes->forPublicMenu($tenant->qrMenuTheme),
             'restaurant' => [
                 'name' => $tenant->name,
                 'description' => $tenant->description,

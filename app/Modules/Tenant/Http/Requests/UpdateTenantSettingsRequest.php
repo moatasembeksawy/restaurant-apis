@@ -17,6 +17,7 @@ class UpdateTenantSettingsRequest extends ApiFormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             ...SocialLinks::rules(),
             'locale' => ['sometimes', 'in:ar,en'],
+            'qr_menu_theme_id' => ['nullable', 'integer', 'exists:qr_menu_themes,id'],
             'custom_domain' => ['nullable', 'string', 'max:255'],
             'whatsapp_phone_number_id' => ['nullable', 'string', 'max:50'],
             'talabat_webhook_secret' => ['nullable', 'string', 'max:255'],

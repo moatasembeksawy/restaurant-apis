@@ -74,6 +74,7 @@ const REQUEST_BODY_OVERRIDES = [
                     'items' => [
                         [
                             'menu_item_id' => '{{menu_item_id}}',
+                            'menu_item_size_id' => '{{menu_item_size_id}}',
                             'quantity' => 2,
                             'notes' => 'Created while offline',
                             'selections' => [
@@ -173,6 +174,11 @@ const ACTION_BODY_OVERRIDES = [
         'cost_price' => 45,
         'preparation_time' => 15,
         'sort_order' => 1,
+        'sizes' => [
+            ['name_ar' => 'صغير', 'name_en' => 'Small', 'price' => 35, 'is_available' => true, 'sort_order' => 0],
+            ['name_ar' => 'وسط', 'name_en' => 'Medium', 'price' => 45, 'is_default' => true, 'is_available' => true, 'sort_order' => 1],
+            ['name_ar' => 'كبير', 'name_en' => 'Large', 'price' => 60, 'is_available' => true, 'sort_order' => 2],
+        ],
         'parts' => [
             [
                 'type' => 'fixed',
@@ -222,6 +228,10 @@ const ACTION_BODY_OVERRIDES = [
         'is_available' => true,
         'preparation_time' => 15,
         'sort_order' => 1,
+        'sizes' => [
+            ['id' => '{{menu_item_size_id}}', 'name_ar' => 'وسط', 'name_en' => 'Medium', 'price' => 50, 'is_default' => true, 'is_available' => true, 'sort_order' => 0],
+            ['name_ar' => 'عائلي', 'name_en' => 'Family', 'price' => 90, 'is_available' => true, 'sort_order' => 1],
+        ],
         'parts' => [
             [
                 'type' => 'fixed',
@@ -276,6 +286,7 @@ const ACTION_BODY_OVERRIDES = [
         'items' => [
             [
                 'menu_item_id' => '{{menu_item_id}}',
+                'menu_item_size_id' => '{{menu_item_size_id}}',
                 'quantity' => 2,
                 'notes' => 'كشري',
                 'selections' => [
@@ -288,16 +299,17 @@ const ACTION_BODY_OVERRIDES = [
                 'quantity' => 1,
                 'notes' => 'وجبة',
                 'selections' => [
-                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}'],
+                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}', 'menu_item_size_id' => '{{menu_item_size_id}}'],
                 ],
                 'package_selections' => [
-                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}', 'quantity' => 1],
+                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}', 'menu_item_size_id' => '{{menu_item_size_id}}', 'quantity' => 1],
                 ],
             ],
         ],
     ],
     'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderItemController@store' => [
         'menu_item_id' => '{{menu_item_id}}',
+        'menu_item_size_id' => '{{menu_item_size_id}}',
         'package_id' => '{{package_id}}',
         'quantity' => 1,
         'notes' => 'كشري',
@@ -319,6 +331,7 @@ const ACTION_BODY_OVERRIDES = [
         'items' => [
             [
                 'menu_item_id' => '{{menu_item_id}}',
+                'menu_item_size_id' => '{{menu_item_size_id}}',
                 'quantity' => 2,
                 'notes' => 'كشري',
                 'selections' => [
@@ -331,7 +344,7 @@ const ACTION_BODY_OVERRIDES = [
                 'quantity' => 1,
                 'notes' => 'وجبة',
                 'selections' => [
-                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}'],
+                    ['slot_id' => 1, 'menu_item_id' => '{{menu_item_id}}', 'menu_item_size_id' => '{{menu_item_size_id}}'],
                 ],
             ],
         ],
@@ -346,7 +359,7 @@ const ACTION_BODY_OVERRIDES = [
         'snapshot' => [
             'schema_version' => 3,
             'menu_items' => [
-                ['id' => '{{menu_item_id}}', 'name_ar' => 'كشري', 'price' => 50, 'parts' => []],
+                ['id' => '{{menu_item_id}}', 'name_ar' => 'كشري', 'price' => 50, 'sizes' => [], 'parts' => []],
             ],
         ],
     ],
@@ -370,8 +383,9 @@ const ACTION_BODY_OVERRIDES = [
                         [
                             'client_item_id' => '{{offline_client_item_id}}',
                             'menu_item_id' => '{{menu_item_id}}',
+                            'menu_item_size_id' => '{{menu_item_size_id}}',
                             'quantity' => 1,
-                            'item_name_ar' => 'كشري',
+                            'item_name_ar' => 'كشري - كبير',
                             'selections' => [
                                 ['part_id' => 1, 'menu_item_id' => '{{menu_item_id}}'],
                                 ['part_id' => 2, 'ingredient_id' => '{{ingredient_id}}', 'quantity' => 610],
@@ -392,23 +406,39 @@ const DESCRIPTION_OVERRIDES = [
     'App\\Modules\\Delivery\\Riders\\Http\\Controllers\\RiderController@unassigned' => 'Dispatcher queue of delivery orders that are not yet assigned to a rider (pending, no rider_id). Optional branch_id filter.',
     'App\\Modules\\Delivery\\Riders\\Http\\Controllers\\RiderController@bulkAssign' => 'Atomically assign up to 100 pending delivery orders to one active rider. The rider and every order must belong to the same branch; if any order is unavailable, none are assigned.',
     'App\\Modules\\Delivery\\Riders\\Http\\Controllers\\RiderController@orderSummary' => 'List every active rider with all non-cancelled assigned orders, plus unpaid order count, unpaid amount, and unpaid order details. Unpaid excludes paid and refunded orders. Optional branch_id filter.',
-    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@store' => 'Create a menu item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.',
-    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@update' => 'Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them.',
-    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@show' => 'Show a menu item, including parts and is_sellable when parts are loaded.',
-    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@index' => 'List menu items with parts. Items without parts order the same way they always have.',
-    'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderController@store' => 'Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults.',
-    'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderItemController@store' => 'Add a line to an open order. Same selections as order create: part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.',
-    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuController@show' => 'Public QR menu for a table token. No authentication required. Items include parts so the customer can pick a side, drink, or fish.',
-    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuController@placeOrder' => 'Place a dine-in or takeaway order from the public QR menu. Item selections use the same part_id payload as POS orders.',
-    'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineSyncController@bootstrap' => 'Download the branch snapshot required by an offline POS: pricing, menu (including item parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items.',
+    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@store' => 'Create a menu item. Send sizes (name_ar, price, optional is_default, is_available, sort_order) when the same dish sells in several sizes; price is then optional and becomes the default size price. Omit sizes for a single-price item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.',
+    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@update' => 'Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them. Sending sizes replaces the size list: keep a size by sending its id, add one without an id, and leave one out to delete it. A size used by a package cannot be deleted. Omit sizes to leave them unchanged; while an item has sizes, its price follows the default size.',
+    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@show' => 'Show a menu item, including sizes, parts, and is_sellable when parts are loaded.',
+    'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@index' => 'List menu items with sizes and parts. With branch_id, item and size prices include that branch price override. Items without sizes or parts order the same way they always have.',
+    'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderController@store' => 'Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes "name - size". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.',
+    'App\\Modules\\POS\\Orders\\Http\\Controllers\\OrderItemController@store' => 'Add a line to an open order. Same payload as order create: menu_item_size_id for a sized item, part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.',
+    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuController@show' => 'Public QR menu for a table or branch token. No authentication required. The branch includes phone, secondary_phone, and complaints_phone (explanations and complaints). theme is the CSS theme the restaurant is registered on (id plus CSS file URLs), or null. Items include available sizes (with branch prices) and parts so the customer can pick a size, side, drink, or fish.',
+    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuController@placeOrder' => 'Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.',
+    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuThemeController@index' => 'List active QR menu themes a restaurant can register on. Each theme includes its id and CSS file URLs.',
+    'App\\Modules\\Delivery\\QRMenu\\Http\\Controllers\\QRMenuThemeFileController@show' => 'Public CSS file for a QR menu theme. No authentication. Load every files[].url from the public menu theme.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@index' => 'List QR menu themes. Each theme has an id, slug, active flag, restaurant count, and CSS files.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@store' => 'Create a QR menu theme. Send one or more CSS files (lowercase names such as theme.css). The theme id is the id restaurants register on.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@show' => 'Show one QR menu theme, including its CSS file URLs.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@update' => 'Update a theme name, slug, description, or is_active flag. CSS files are unchanged.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@destroy' => 'Delete a theme and its CSS files. Restaurants registered on it are unregistered.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@storeFiles' => 'Add CSS files to a theme. Uploading an existing filename replaces that file.',
+    'App\\Modules\\Platform\\Http\\Controllers\\AdminQRMenuThemeController@destroyFile' => 'Remove one CSS file. A theme must keep at least one file.',
+    'App\\Modules\\Tenant\\Http\\Controllers\\TenantSettingsController@show' => 'Restaurant settings. qr_menu_theme is the theme this restaurant is registered on, or null.',
+    'App\\Modules\\Tenant\\Http\\Controllers\\TenantSettingsController@update' => 'Update restaurant settings. Send qr_menu_theme_id to register on an active theme, or null to unregister.',
+    'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineSyncController@bootstrap' => 'Download the branch snapshot required by an offline POS: pricing, menu (including item sizes and parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items; menu_items also carry sizes, and package slots and options carry menu_item_size_id.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineSyncController@changes' => 'Download catalog and order records changed after the given cursor. Call this after a successful sync so the device picks up updates from other terminals.',
-    'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineSyncController@sync' => 'Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.',
+    'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineSyncController@sync' => 'Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send menu_item_size_id from the snapshot sizes, and selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@publish' => 'POS or kitchen appends idempotent operations to the LAN event log. Kitchen displays poll GET /hub/events?after={id}. Order lines use the same selections as POST /offline/sync.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineHubController@show' => 'Return the registered LAN hub for a branch, including the last advertised LAN URL. The plaintext token is never returned after create.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineHubController@store' => 'Register or rotate the branch LAN hub. The plaintext X-Hub-Token is returned only once; store it on the branch mini-PC as POS_HUB_TOKEN.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\OfflineHubController@heartbeat' => 'Advertise the hub LAN URL while online so POS and kitchen tablets can discover it from bootstrap.lan_hub.urls.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@health' => 'Unauthenticated discovery ping for POS and kitchen tablets on the restaurant LAN. No Sanctum token and no internet required.',
-    'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@snapshot' => 'Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include parts from schema version 3.',
+    'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@snapshot' => 'Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include sizes and parts from schema version 3.',
+    'App\\Modules\\Inventory\\Recipes\\Http\\Controllers\\RecipeController@sync' => 'Replace a recipe. Without menu_item_size_id this is the base recipe (lines required). With menu_item_size_id it replaces only that size recipe; send lines [] to remove it so the size uses the base recipe again. Stock deducts the size recipe when one exists, otherwise the base recipe.',
+    'App\\Modules\\Inventory\\Recipes\\Http\\Controllers\\RecipeController@show' => 'Show the recipe and food cost. Pass ?menu_item_size_id= to see the recipe a size actually uses; inherits_base_recipe is true when that size has no recipe of its own. menu_price is the size price.',
+    'App\\Modules\\Inventory\\Recipes\\Http\\Controllers\\RecipeController@cost' => 'Food cost, overhead, full cost, and true margin. Pass ?menu_item_size_id= to cost one size against its own price and recipe.',
+    'App\\Modules\\POS\\Packages\\Http\\Controllers\\MenuPackageController@store' => 'Create a package. A fixed slot or a choice option may set menu_item_size_id to sell a specific size (for example Small and Large pizza as two options with different extra_price). Without it the item default size is used.',
+    'App\\Modules\\POS\\Packages\\Http\\Controllers\\MenuPackageController@update' => 'Update a package. Sending slots replaces them all. Slots and options may set menu_item_size_id; the size must belong to that menu item.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@storeSnapshot' => 'POS uploads the latest GET /offline/bootstrap payload to the hub while internet is available.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@events' => 'Poll new LAN events after a cursor. Kitchen uses this instead of Reverb when the internet is down.',
     'App\\Modules\\POS\\Offline\\Http\\Controllers\\LocalHubController@kitchenQueue' => 'Projected kitchen tickets from the local event log. Display local_number, never client UUIDs, to staff.',
@@ -649,7 +679,7 @@ function resolveModule(string $uri, string $controller): string
     if (str_starts_with($uri, 'api/v1/webhook/')) {
         return 'Webhooks';
     }
-    if (str_starts_with($uri, 'api/v1/qr/')) {
+    if (str_starts_with($uri, 'api/v1/qr/') || str_starts_with($uri, 'api/v1/qr-themes/') || str_starts_with($uri, 'api/v1/qr-menu-themes')) {
         return 'Delivery · QR Menu';
     }
     if (str_contains($uri, 'onboarding')) {
@@ -901,6 +931,8 @@ function exampleValue(string $field, array $rules, int $depth = 0): mixed
         'occurred_at' => '2026-10-15T14:00:00Z',
         'after' => 0,
         'lan_url' => 'http://192.168.1.20:7744',
+        'secondary_phone' => '+201098765432',
+        'complaints_phone' => '+201155667788',
     ];
 
     if (isset($exact[$key])) {
@@ -1115,7 +1147,22 @@ Supported operations: `order.created`, `order.item_added`, `order.item_updated`,
 
 `menu_items` in the snapshot include `parts`. Replay the same `selections` the cashier used: `part_id` plus `menu_item_id` for choice/swap, or `part_id` plus `ingredient_id` and `quantity` (grams) for weight. On `order.item_added`, `selections` may sit on the payload or on each item. A plain item with no parts ignores `selections`.
 
+`menu_items` also include `sizes` (`id`, `name_ar`, `price` with the branch override applied, `is_default`, `is_available`). Send the chosen `menu_item_size_id` on each line; omitting it sells the default size. When publishing to the LAN hub, send `item_name_ar` as `"name - size"` so kitchen tickets show the size before the cloud sync.
+
 Customers are not part of the snapshot. For offline delivery, send `customer_phone`, `customer_name`, `delivery_address`, and optional `district_id` on `order.created`. The server finds or creates the customer by phone. Address-only delivery is allowed (no customer record).
+
+---
+
+## Menu Item Sizes
+
+One dish sold in several sizes, each with its own price and optionally its own recipe.
+
+1. Create or update the item with `sizes`. One size is the default (`is_default`, or the first one). While sizes exist, the item `price` follows the default size.
+2. On update, send each kept size with its `id`. Sizes without an `id` are added; missing ones are deleted unless a package still uses them.
+3. Order lines send `menu_item_size_id`. The line stores `menu_item_size_id` and `size_name_ar`, and `item_name_ar` becomes `"بيتزا - كبير"`, so kitchen tickets, receipts, and sales reports show the size.
+4. A branch price override moves every size by the same amount: override `90` on a default of `80` sells the `100` size at `110`.
+5. `PUT /menu/items/{item}/recipe` with `menu_item_size_id` saves a size recipe. Sizes without one use the base recipe. Stock deducts the recipe of the size that was sold.
+6. Packages may set `menu_item_size_id` on fixed slots and choice options; order selections send `menu_item_size_id` with the `menu_item_id`.
 
 ---
 
@@ -1303,6 +1350,9 @@ function resolvePostmanFolderPath(array $endpoint): array
     if (str_starts_with($uri, 'api/v1/admin/tenants')) {
         return ['09 · Platform Admin', '9.3 Tenant Management'];
     }
+    if (str_starts_with($uri, 'api/v1/admin/qr-menu-themes')) {
+        return ['09 · Platform Admin', '9.4 QR Menu Themes'];
+    }
 
     if (str_starts_with($uri, 'api/v1/webhook/')) {
         $sub = match (true) {
@@ -1317,8 +1367,16 @@ function resolvePostmanFolderPath(array $endpoint): array
         return ['10 · Webhooks (Inbound)', $sub];
     }
 
+    if (str_starts_with($uri, 'api/v1/qr-themes/')) {
+        return ['06 · Delivery & QR', '6.3 Public QR Menu (no auth)'];
+    }
+
     if (str_starts_with($uri, 'api/v1/qr/')) {
         return ['06 · Delivery & QR', '6.3 Public QR Menu (no auth)'];
+    }
+
+    if (str_starts_with($uri, 'api/v1/qr-menu-themes')) {
+        return ['06 · Delivery & QR', '6.4 QR Menu Themes'];
     }
 
     if (str_starts_with($uri, 'api/v1/auth/')) {
@@ -1599,8 +1657,8 @@ function folderDescription(string $folderName): string
     return match (true) {
         str_contains($folderName, 'Register') => 'Step 1: Create tenant, owner, default branch. Saves token, subdomain, branch_id, kitchen_device_secret.',
         str_contains($folderName, 'Login') => 'Step 2: Authenticate. Owner uses email login; staff tablets use PIN; kitchen screen uses device secret + X-Tenant-Subdomain.',
-        str_contains($folderName, 'Settings') => 'Restaurant profile, locale, WhatsApp, custom domain DNS verification.',
-        str_contains($folderName, 'Branches') => 'Manage locations. Each branch gets a qr_menu_url for shareable menus.',
+        str_contains($folderName, 'Settings') => 'Restaurant profile, locale, WhatsApp, custom domain DNS verification, and the QR menu theme the restaurant is registered on.',
+        str_contains($folderName, 'Branches') => 'Manage locations. Each branch stores phone, secondary_phone, and complaints_phone (explanations and complaints), and gets a qr_menu_url for shareable menus.',
         str_contains($folderName, 'Staff') && ! str_contains($folderName, 'Shifts') => 'Create staff with roles and 4-digit PINs for tablet login.',
         str_contains($folderName, 'Roles') => 'Permission catalog plus restaurant roles. Customizing a system role applies only to this restaurant. The owner role stays locked. Assign a custom role from the staff endpoints.',
         str_contains($folderName, 'Business Days') => 'Open/close the trading day, reset daily order numbers, inspect remaining ingredients, record waste, and return leftover stock to main inventory.',
@@ -1621,7 +1679,9 @@ function folderDescription(string $folderName): string
         str_contains($folderName, 'LAN Hub') => 'Local restaurant-network endpoints. POS and kitchen use X-Hub-Token against the branch mini-PC; no internet and no Sanctum token.',
         str_contains($folderName, 'Payments') => 'Settle and refund after order is ready.',
         str_contains($folderName, 'Kitchen') => 'Kitchen queue and mark items done.',
-        str_contains($folderName, 'QR Menu') => 'Public endpoints — no auth. Token from branch qr_menu_url or table QR.',
+        str_contains($folderName, '9.4') => 'Create the QR menu theme catalog. Each theme has an id and one or more CSS files. Restaurants register on a theme id.',
+        str_contains($folderName, '6.4') => 'Active QR menu themes a restaurant can register on. Registration is PATCH /settings with qr_menu_theme_id.',
+        str_contains($folderName, 'QR Menu') => 'Public endpoints — no auth. Token from branch qr_menu_url or table QR. Theme CSS is served from /qr-themes/{theme_id}/files/{filename}.',
         default => '',
     };
 }
@@ -1674,6 +1734,7 @@ DESC,
             ['key' => 'order_id', 'value' => '1'],
             ['key' => 'rider_id', 'value' => '1'],
             ['key' => 'menu_item_id', 'value' => '1'],
+            ['key' => 'menu_item_size_id', 'value' => '1'],
             ['key' => 'customer_id', 'value' => '1'],
             ['key' => 'customer_address_id', 'value' => '1'],
             ['key' => 'district_id', 'value' => '1'],
@@ -1932,6 +1993,25 @@ function postmanRequestItem(array $endpoint, array $requestMap, array $allRules)
         ];
     }
 
+    if ($endpoint['action_key'] === 'App\\Modules\\POS\\Menu\\Http\\Controllers\\MenuItemController@store') {
+        $events[] = [
+            'listen' => 'test',
+            'script' => [
+                'type' => 'text/javascript',
+                'exec' => [
+                    'const json = pm.response.json();',
+                    'if (json.data?.id) {',
+                    "    pm.collectionVariables.set('menu_item_id', json.data.id);",
+                    '}',
+                    'const size = (json.data?.sizes || []).find((row) => row.is_default) || json.data?.sizes?.[0];',
+                    'if (size?.id) {',
+                    "    pm.collectionVariables.set('menu_item_size_id', size.id);",
+                    '}',
+                ],
+            ],
+        ];
+    }
+
     $item = [
         'name' => postmanRequestDisplayName($endpoint),
         'request' => $request,
@@ -2095,6 +2175,7 @@ function generatePostmanEnvironment(): array
             ['key' => 'order_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
             ['key' => 'rider_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
             ['key' => 'menu_item_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
+            ['key' => 'menu_item_size_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
             ['key' => 'customer_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
             ['key' => 'customer_address_id', 'value' => '1', 'type' => 'default', 'enabled' => true],
             ['key' => 'district_id', 'value' => '1', 'type' => 'default', 'enabled' => true],

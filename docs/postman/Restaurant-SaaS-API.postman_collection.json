@@ -51,6 +51,10 @@
             "value": "1"
         },
         {
+            "key": "menu_item_size_id",
+            "value": "1"
+        },
+        {
             "key": "customer_id",
             "value": "1"
         },
@@ -202,13 +206,7 @@
                                 },
                                 "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None",
                                 "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
+                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}"
                                 }
                             },
                             "event": [
@@ -260,16 +258,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Login — auth/login\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"email\": \"owner@nilerestaurant.eg\",\n    \"password\": \"SecurePass123!\",\n    \"device_name\": \"تابلت الكاشير ١\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Login — auth/login\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -447,7 +436,7 @@
                                 "description": "Store — menu/categories\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"sort_order\": 1,\n    \"branch_id\": \"{{branch_id}}\"\n}",
+                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"sort_order\": 1\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -503,10 +492,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a menu item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a menu item. Send sizes (name_ar, price, optional is_default, is_available, sort_order) when the same dish sells in several sizes; price is then optional and becomes the default size price. Omit sizes for a single-price item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"sizes\": [\n        {\n            \"name_ar\": \"صغير\",\n            \"name_en\": \"Small\",\n            \"price\": 35,\n            \"is_available\": true,\n            \"sort_order\": 0\n        },\n        {\n            \"name_ar\": \"وسط\",\n            \"name_en\": \"Medium\",\n            \"price\": 45,\n            \"is_default\": true,\n            \"is_available\": true,\n            \"sort_order\": 1\n        },\n        {\n            \"name_ar\": \"كبير\",\n            \"name_en\": \"Large\",\n            \"price\": 60,\n            \"is_available\": true,\n            \"sort_order\": 2\n        }\n    ],\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -524,6 +513,22 @@
                                             "    console.warn('Set tenant_subdomain collection variable');",
                                             "}",
                                             "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "listen": "test",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "const json = pm.response.json();",
+                                            "if (json.data?.id) {",
+                                            "    pm.collectionVariables.set('menu_item_id', json.data.id);",
+                                            "}",
+                                            "const size = (json.data?.sizes || []).find((row) => row.is_default) || json.data?.sizes?.[0];",
+                                            "if (size?.id) {",
+                                            "    pm.collectionVariables.set('menu_item_size_id', size.id);",
+                                            "}"
                                         ]
                                     }
                                 }
@@ -624,10 +629,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -826,7 +831,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Download the branch snapshot required by an offline POS: pricing, menu (including item parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items.\n\nAuth: Bearer token + tenant header"
+                                "description": "Download the branch snapshot required by an offline POS: pricing, menu (including item sizes and parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items; menu_items also carry sizes, and package slots and options carry menu_item_size_id.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -876,10 +881,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
+                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send menu_item_size_id from the snapshot sizes, and selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -951,10 +956,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
+                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send menu_item_size_id from the snapshot sizes, and selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1254,7 +1259,7 @@
                                 "description": "POS uploads the latest GET /offline/bootstrap payload to the hub while internet is available.\n\nAuth: X-Hub-Token",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"snapshot\": {\n        \"schema_version\": 3,\n        \"menu_items\": [\n            {\n                \"id\": \"{{menu_item_id}}\",\n                \"name_ar\": \"كشري\",\n                \"price\": 50,\n                \"parts\": []\n            }\n        ]\n    }\n}",
+                                    "raw": "{\n    \"snapshot\": {\n        \"schema_version\": 3,\n        \"menu_items\": [\n            {\n                \"id\": \"{{menu_item_id}}\",\n                \"name_ar\": \"كشري\",\n                \"price\": 50,\n                \"sizes\": [],\n                \"parts\": []\n            }\n        ]\n    }\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1295,7 +1300,7 @@
                                 "description": "POS or kitchen appends idempotent operations to the LAN event log. Kitchen displays poll GET /hub/events?after={id}. Order lines use the same selections as POST /offline/sync.\n\nAuth: X-Hub-Token",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"device_id\": \"{{offline_device_id}}\",\n    \"role\": \"pos\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"items\": [\n                    {\n                        \"client_item_id\": \"{{offline_client_item_id}}\",\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"quantity\": 1,\n                        \"item_name_ar\": \"كشري\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
+                                    "raw": "{\n    \"device_id\": \"{{offline_device_id}}\",\n    \"role\": \"pos\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"items\": [\n                    {\n                        \"client_item_id\": \"{{offline_client_item_id}}\",\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                        \"quantity\": 1,\n                        \"item_name_ar\": \"كشري - كبير\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1444,7 +1449,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Public QR menu for a table token. No authentication required. Items include parts so the customer can pick a side, drink, or fish.\n\nAuth: None"
+                                "description": "Public QR menu for a table or branch token. No authentication required. The branch includes phone, secondary_phone, and complaints_phone (explanations and complaints). theme is the CSS theme the restaurant is registered on (id plus CSS file URLs), or null. Items include available sizes (with branch prices) and parts so the customer can pick a size, side, drink, or fish.\n\nAuth: None"
                             }
                         },
                         {
@@ -1473,10 +1478,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Place a dine-in or takeaway order from the public QR menu. Item selections use the same part_id payload as POS orders.\n\nAuth: None",
+                                "description": "Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
+                                    "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1522,16 +1527,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — settings\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"description\": \"مثال\",\n    \"locale\": \"ar\",\n    \"custom_domain\": \"menu.nilerestaurant.com\",\n    \"whatsapp_phone_number_id\": \"+201012345678\",\n    \"talabat_webhook_secret\": \"kitchen-secret-12345678\",\n    \"elmenus_webhook_secret\": \"kitchen-secret-12345678\",\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Update restaurant settings. Send qr_menu_theme_id to register on an active theme, or null to unregister.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -2911,16 +2907,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"description\": \"مثال\",\n    \"subdomain\": \"nilerestaurant\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_description\": \"مثال\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"kitchen_device_secret\": \"kitchen-secret-12345678\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Self-service restaurant onboarding. Creates tenant, owner account, and default branch. Subdomain is optional — auto-generated when omitted.\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -3255,16 +3242,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Login — auth/login\n\nAuth: None",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"email\": \"owner@nilerestaurant.eg\",\n    \"password\": \"SecurePass123!\",\n    \"device_name\": \"تابلت الكاشير ١\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Login — auth/login\n\nAuth: None"
                             },
                             "event": [
                                 {
@@ -3279,6 +3257,175 @@
                                             "if (json.data?.user?.tenant_id) {",
                                             "    pm.collectionVariables.set('tenant_id', json.data.user.tenant_id);",
                                             "}"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · auth/phone/forgot-password",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/forgot-password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "forgot-password"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Forgot Password — auth/phone/forgot-password\n\nAuth: None"
+                            }
+                        },
+                        {
+                            "name": "POST · auth/phone/reset-password",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/reset-password",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "reset-password"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Reset Password — auth/phone/reset-password\n\nAuth: None"
+                            }
+                        },
+                        {
+                            "name": "POST · auth/phone/verification-notification",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/verification-notification",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "verification-notification"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Send — auth/phone/verification-notification\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · auth/phone/verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/auth/phone/verify",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "auth",
+                                        "phone",
+                                        "verify"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Verify — auth/phone/verify\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"code\": \"مثال\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
                                         ]
                                     }
                                 }
@@ -3473,7 +3620,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Show — settings\n\nAuth: Bearer token + tenant header"
+                                "description": "Restaurant settings. qr_menu_theme is the theme this restaurant is registered on, or null.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -3525,7 +3672,7 @@
                                         {
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
-                                            "description": "nullable, integer, exists:branches,id"
+                                            "description": "nullable, integer, exists:branches,id,tenant_id,\"0\""
                                         },
                                         {
                                             "key": "is_active",
@@ -3793,16 +3940,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — settings\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"description\": \"مثال\",\n    \"locale\": \"ar\",\n    \"custom_domain\": \"menu.nilerestaurant.com\",\n    \"whatsapp_phone_number_id\": \"+201012345678\",\n    \"talabat_webhook_secret\": \"kitchen-secret-12345678\",\n    \"elmenus_webhook_secret\": \"kitchen-secret-12345678\",\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Update restaurant settings. Send qr_menu_theme_id to register on an active theme, or null to unregister.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -3981,7 +4119,7 @@
                             ]
                         }
                     ],
-                    "description": "Restaurant profile, locale, WhatsApp, custom domain DNS verification."
+                    "description": "Restaurant profile, locale, WhatsApp, custom domain DNS verification, and the QR menu theme the restaurant is registered on."
                 },
                 {
                     "name": "2.2 Branches",
@@ -4070,7 +4208,7 @@
                                 "description": "Store — branches\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"secondary_phone\": \"+201098765432\",\n    \"complaints_phone\": \"+201155667788\",\n    \"timezone\": \"Africa/Cairo\",\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -4129,7 +4267,7 @@
                                 "description": "Update — branches/{branch}\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"is_active\": true,\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"name_ar\": \"كشري\",\n    \"description\": \"مثال\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"phone\": \"+201012345678\",\n    \"secondary_phone\": \"+201098765432\",\n    \"complaints_phone\": \"+201155667788\",\n    \"timezone\": \"Africa/Cairo\",\n    \"is_active\": true,\n    \"tax_rate\": 14,\n    \"tax_rate_applies_to\": [\n        \"dine_in\",\n        \"takeaway\",\n        \"delivery\"\n    ],\n    \"service_charge_rate\": 12,\n    \"service_charge_applies_to\": [\n        \"dine_in\"\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -4153,7 +4291,7 @@
                             ]
                         }
                     ],
-                    "description": "Manage locations. Each branch gets a qr_menu_url for shareable menus."
+                    "description": "Manage locations. Each branch stores phone, secondary_phone, and complaints_phone (explanations and complaints), and gets a qr_menu_url for shareable menus."
                 },
                 {
                     "name": "2.3 Staff",
@@ -6280,7 +6418,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/categories",
+                                    "raw": "{{base_url}}/menu/categories?branch_id=%7B%7Bbranch_id%7D%7D",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -6288,7 +6426,13 @@
                                         "menu",
                                         "categories"
                                     ],
-                                    "query": []
+                                    "query": [
+                                        {
+                                            "key": "branch_id",
+                                            "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        }
+                                    ]
                                 },
                                 "description": "Index — menu/categories\n\nAuth: Bearer token + tenant header"
                             },
@@ -6394,7 +6538,7 @@
                                 "description": "Store — menu/categories\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"sort_order\": 1,\n    \"branch_id\": \"{{branch_id}}\"\n}",
+                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"sort_order\": 1\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -6730,7 +6874,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/items?category_id=%7B%7Bcategory_id%7D%7D&available_only=true",
+                                    "raw": "{{base_url}}/menu/items?category_id=%7B%7Bcategory_id%7D%7D&available_only=true&branch_id=%7B%7Bbranch_id%7D%7D",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -6748,10 +6892,15 @@
                                             "key": "available_only",
                                             "value": "true",
                                             "description": "nullable, boolean"
+                                        },
+                                        {
+                                            "key": "branch_id",
+                                            "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
                                         }
                                     ]
                                 },
-                                "description": "List menu items with parts. Items without parts order the same way they always have.\n\nAuth: Bearer token + tenant header"
+                                "description": "List menu items with sizes and parts. With branch_id, item and size prices include that branch price override. Items without sizes or parts order the same way they always have.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -6802,7 +6951,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Show a menu item, including parts and is_sellable when parts are loaded.\n\nAuth: Bearer token + tenant header"
+                                "description": "Show a menu item, including sizes, parts, and is_sellable when parts are loaded.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -6852,10 +7001,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a menu item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a menu item. Send sizes (name_ar, price, optional is_default, is_available, sort_order) when the same dish sells in several sizes; price is then optional and becomes the default size price. Omit sizes for a single-price item. Omit parts for a normal plate. Send parts only when the cashier can choose, swap, or weigh something inside the same priced item. Types: fixed (always included), choice (pick min–max dishes), swap (default dish, replace if available), weight (included grams of an ingredient; type the real weight and optionally another fish). Weight unit accepts g, kg, or Arabic aliases such as جم, جرام, كجم, and كيلو; they are stored as g or kg.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"sizes\": [\n        {\n            \"name_ar\": \"صغير\",\n            \"name_en\": \"Small\",\n            \"price\": 35,\n            \"is_available\": true,\n            \"sort_order\": 0\n        },\n        {\n            \"name_ar\": \"وسط\",\n            \"name_en\": \"Medium\",\n            \"price\": 45,\n            \"is_default\": true,\n            \"is_available\": true,\n            \"sort_order\": 1\n        },\n        {\n            \"name_ar\": \"كبير\",\n            \"name_en\": \"Large\",\n            \"price\": 60,\n            \"is_available\": true,\n            \"sort_order\": 2\n        }\n    ],\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -6873,6 +7022,22 @@
                                             "    console.warn('Set tenant_subdomain collection variable');",
                                             "}",
                                             "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "listen": "test",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "const json = pm.response.json();",
+                                            "if (json.data?.id) {",
+                                            "    pm.collectionVariables.set('menu_item_id', json.data.id);",
+                                            "}",
+                                            "const size = (json.data?.sizes || []).find((row) => row.is_default) || json.data?.sizes?.[0];",
+                                            "if (size?.id) {",
+                                            "    pm.collectionVariables.set('menu_item_size_id', size.id);",
+                                            "}"
                                         ]
                                     }
                                 }
@@ -6973,10 +7138,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them.\n\nAuth: Bearer token + tenant header",
+                                "description": "Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them. Sending sizes replaces the size list: keep a size by sending its id, add one without an id, and leave one out to delete it. A size used by a package cannot be deleted. Omit sizes to leave them unchanged; while an item has sizes, its price follows the default size.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"category_id\": \"{{category_id}}\",\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"category_id\": \"{{category_id}}\",\n    \"sizes\": [\n        {\n            \"id\": \"{{menu_item_size_id}}\",\n            \"name_ar\": \"وسط\",\n            \"name_en\": \"Medium\",\n            \"price\": 50,\n            \"is_default\": true,\n            \"is_available\": true,\n            \"sort_order\": 0\n        },\n        {\n            \"name_ar\": \"عائلي\",\n            \"name_en\": \"Family\",\n            \"price\": 90,\n            \"is_available\": true,\n            \"sort_order\": 1\n        }\n    ],\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -7033,10 +7198,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them.\n\nAuth: Bearer token + tenant header",
+                                "description": "Update a menu item. Omit parts to leave them unchanged. Sending parts replaces the whole list; send [] to clear them. Sending sizes replaces the size list: keep a size by sending its id, add one without an id, and leave one out to delete it. A size used by a package cannot be deleted. Omit sizes to leave them unchanged; while an item has sizes, its price follows the default size.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"category_id\": \"{{category_id}}\",\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"cost_price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"category_id\": \"{{category_id}}\",\n    \"sizes\": [\n        {\n            \"id\": \"{{menu_item_size_id}}\",\n            \"name_ar\": \"وسط\",\n            \"name_en\": \"Medium\",\n            \"price\": 50,\n            \"is_default\": true,\n            \"is_available\": true,\n            \"sort_order\": 0\n        },\n        {\n            \"name_ar\": \"عائلي\",\n            \"name_en\": \"Family\",\n            \"price\": 90,\n            \"is_available\": true,\n            \"sort_order\": 1\n        }\n    ],\n    \"parts\": [\n        {\n            \"type\": \"fixed\",\n            \"name_ar\": \"الصنف\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        },\n        {\n            \"type\": \"swap\",\n            \"name_ar\": \"الجانب\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"choice\",\n            \"name_ar\": \"المشروب\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"options\": [\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 0,\n                    \"is_available\": true\n                },\n                {\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"extra_price\": 5,\n                    \"is_available\": true\n                }\n            ]\n        },\n        {\n            \"type\": \"weight\",\n            \"name_ar\": \"السمك\",\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"included_quantity\": 500,\n            \"unit\": \"g\",\n            \"price_per_unit\": 0.3,\n            \"options\": [\n                {\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"price_per_unit\": 0.4,\n                    \"is_available\": true\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -7365,10 +7530,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Store — menu/packages\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a package. A fixed slot or a choice option may set menu_item_size_id to sell a specific size (for example Small and Large pizza as two options with different extra_price). Without it the item default size is used.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"is_available\": true,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
+                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"is_available\": true,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": 1,\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.menu_item_size_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -7486,10 +7651,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — menu/packages/{package}\n\nAuth: Bearer token + tenant header",
+                                "description": "Update a package. Sending slots replaces them all. Slots and options may set menu_item_size_id; the size must belong to that menu item.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
+                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": 1,\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.menu_item_size_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -7546,10 +7711,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — menu/packages/{package}\n\nAuth: Bearer token + tenant header",
+                                "description": "Update a package. Sending slots replaces them all. Slots and options may set menu_item_size_id; the size must belong to that menu item.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
+                                    "raw": "{\n    \"category_id\": \"{{category_id}}\",\n    \"name_ar\": \"كشري\",\n    \"name_en\": \"Koshary\",\n    \"description_ar\": \"مثال\",\n    \"price\": 45,\n    \"is_available\": true,\n    \"preparation_time\": 15,\n    \"sort_order\": 1,\n    \"slots\": [\n        {\n            \"type\": \"fixed\",\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": 1,\n            \"quantity\": 2,\n            \"name_ar\": \"كشري\",\n            \"name_en\": \"Koshary\",\n            \"min_select\": 1,\n            \"max_select\": 1,\n            \"sort_order\": 1,\n            \"options\": [],\n            \"options.*.menu_item_id\": 1,\n            \"options.*.menu_item_size_id\": 1,\n            \"options.*.extra_price\": 1,\n            \"options.*.is_available\": true,\n            \"options.*.sort_order\": 1\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -9556,10 +9721,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -9812,10 +9977,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Add a line to an open order. Same selections as order create: part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.\n\nAuth: Bearer token + tenant header",
+                                "description": "Add a line to an open order. Same payload as order create: menu_item_size_id for a sized item, part_id + menu_item_id for choice/swap, or part_id + ingredient_id + quantity for weight.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"menu_item_id\": \"{{menu_item_id}}\",\n    \"package_id\": \"{{package_id}}\",\n    \"quantity\": 1,\n    \"notes\": \"كشري\",\n    \"menu_item_ids\": [\n        \"{{menu_item_id}}\"\n    ],\n    \"slots\": [\n        {\n            \"slot_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\"\n        }\n    ],\n    \"selections\": [\n        {\n            \"part_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\"\n        },\n        {\n            \"part_id\": 2,\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 610\n        },\n        {\n            \"slot_id\": 1,\n            \"menu_item_ids\": [\n                \"{{menu_item_id}}\"\n            ]\n        }\n    ],\n    \"package_selections\": [\n        {\n            \"slot_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        }\n    ]\n}",
+                                    "raw": "{\n    \"menu_item_id\": \"{{menu_item_id}}\",\n    \"package_id\": \"{{package_id}}\",\n    \"quantity\": 1,\n    \"notes\": \"كشري\",\n    \"menu_item_ids\": [\n        \"{{menu_item_id}}\"\n    ],\n    \"slots\": [\n        {\n            \"slot_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\"\n        }\n    ],\n    \"selections\": [\n        {\n            \"part_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\"\n        },\n        {\n            \"part_id\": 2,\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 610\n        },\n        {\n            \"slot_id\": 1,\n            \"menu_item_ids\": [\n                \"{{menu_item_id}}\"\n            ]\n        }\n    ],\n    \"package_selections\": [\n        {\n            \"slot_id\": 1,\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 1\n        }\n    ],\n    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -11069,7 +11234,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Download the branch snapshot required by an offline POS: pricing, menu (including item parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items.\n\nAuth: Bearer token + tenant header"
+                                "description": "Download the branch snapshot required by an offline POS: pricing, menu (including item sizes and parts), packages, offers, tables, districts, staff, printers, open orders, current shift, business day, and LAN hub discovery URLs. Store the returned cursor for later incremental downloads. The hub token is never included. Schema version 3 adds parts on menu_items; menu_items also carry sizes, and package slots and options carry menu_item_size_id.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -11371,10 +11536,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
+                                "description": "Upload up to 100 queued offline operations. Supported types: order.created, order.item_added, order.item_updated, order.item_removed, order.status_changed, order.item_ready, and payment.recorded (cash only). Reuse operation_id and client UUIDs when retrying. Business-rule failures return disposition rejected while remaining operations continue. Item lines may send menu_item_size_id from the snapshot sizes, and selections (part_id plus menu_item_id, or ingredient_id and grams) from the snapshot parts.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"device_id\": \"{{offline_device_id}}\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"fulfillment_type\": \"takeaway\",\n                \"items\": [\n                    {\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                        \"quantity\": 2,\n                        \"notes\": \"Created while offline\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -11547,7 +11712,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include parts from schema version 3.\n\nAuth: X-Hub-Token"
+                                "description": "Read the catalog snapshot cached on the LAN hub so tablets can start a shift without the cloud. Menu items include sizes and parts from schema version 3.\n\nAuth: X-Hub-Token"
                             }
                         },
                         {
@@ -11614,7 +11779,7 @@
                                 "description": "POS or kitchen appends idempotent operations to the LAN event log. Kitchen displays poll GET /hub/events?after={id}. Order lines use the same selections as POST /offline/sync.\n\nAuth: X-Hub-Token",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"device_id\": \"{{offline_device_id}}\",\n    \"role\": \"pos\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"items\": [\n                    {\n                        \"client_item_id\": \"{{offline_client_item_id}}\",\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"quantity\": 1,\n                        \"item_name_ar\": \"كشري\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
+                                    "raw": "{\n    \"device_id\": \"{{offline_device_id}}\",\n    \"role\": \"pos\",\n    \"operations\": [\n        {\n            \"operation_id\": \"{{offline_operation_id}}\",\n            \"type\": \"order.created\",\n            \"occurred_at\": \"2026-10-15T14:00:00Z\",\n            \"payload\": {\n                \"client_order_id\": \"{{offline_client_order_id}}\",\n                \"channel\": \"dine_in\",\n                \"items\": [\n                    {\n                        \"client_item_id\": \"{{offline_client_item_id}}\",\n                        \"menu_item_id\": \"{{menu_item_id}}\",\n                        \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                        \"quantity\": 1,\n                        \"item_name_ar\": \"كشري - كبير\",\n                        \"selections\": [\n                            {\n                                \"part_id\": 1,\n                                \"menu_item_id\": \"{{menu_item_id}}\"\n                            },\n                            {\n                                \"part_id\": 2,\n                                \"ingredient_id\": \"{{ingredient_id}}\",\n                                \"quantity\": 610\n                            }\n                        ]\n                    }\n                ]\n            }\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -11655,7 +11820,7 @@
                                 "description": "POS uploads the latest GET /offline/bootstrap payload to the hub while internet is available.\n\nAuth: X-Hub-Token",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"snapshot\": {\n        \"schema_version\": 3,\n        \"menu_items\": [\n            {\n                \"id\": \"{{menu_item_id}}\",\n                \"name_ar\": \"كشري\",\n                \"price\": 50,\n                \"parts\": []\n            }\n        ]\n    }\n}",
+                                    "raw": "{\n    \"snapshot\": {\n        \"schema_version\": 3,\n        \"menu_items\": [\n            {\n                \"id\": \"{{menu_item_id}}\",\n                \"name_ar\": \"كشري\",\n                \"price\": 50,\n                \"sizes\": [],\n                \"parts\": []\n            }\n        ]\n    }\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -12903,16 +13068,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Store — customers\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"phone\": \"+201012345678\",\n    \"name\": \"Downtown Branch\",\n    \"default_address\": \"مثال\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Store — customers\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -13601,6 +13757,36 @@
                     "name": "6.3 Public QR Menu (no auth)",
                     "item": [
                         {
+                            "name": "GET · qr-themes/{theme}/files/{filename}",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/qr-themes/{theme}/files/{filename}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "qr-themes",
+                                        "{theme}",
+                                        "files",
+                                        "{filename}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Public CSS file for a QR menu theme. No authentication. Load every files[].url from the public menu theme.\n\nAuth: None"
+                            }
+                        },
+                        {
                             "name": "GET · qr/{token}/menu",
                             "request": {
                                 "method": "GET",
@@ -13626,7 +13812,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Public QR menu for a table token. No authentication required. Items include parts so the customer can pick a side, drink, or fish.\n\nAuth: None"
+                                "description": "Public QR menu for a table or branch token. No authentication required. The branch includes phone, secondary_phone, and complaints_phone (explanations and complaints). theme is the CSS theme the restaurant is registered on (id plus CSS file URLs), or null. Items include available sizes (with branch prices) and parts so the customer can pick a size, side, drink, or fish.\n\nAuth: None"
                             }
                         },
                         {
@@ -13655,10 +13841,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Place a dine-in or takeaway order from the public QR menu. Item selections use the same part_id payload as POS orders.\n\nAuth: None",
+                                "description": "Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
+                                    "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -13668,7 +13854,62 @@
                             }
                         }
                     ],
-                    "description": "Public endpoints — no auth. Token from branch qr_menu_url or table QR."
+                    "description": "Public endpoints — no auth. Token from branch qr_menu_url or table QR. Theme CSS is served from /qr-themes/{theme_id}/files/{filename}."
+                },
+                {
+                    "name": "6.4 QR Menu Themes",
+                    "item": [
+                        {
+                            "name": "GET · qr-menu-themes",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/qr-menu-themes",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "qr-menu-themes"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Index — qr-menu-themes\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": "Active QR menu themes a restaurant can register on. Registration is PATCH /settings with qr_menu_theme_id."
                 }
             ]
         },
@@ -14743,7 +14984,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/items/{{menu_item_id}}/cost?branch_id=%7B%7Bbranch_id%7D%7D&start_date=%D9%85%D8%AB%D8%A7%D9%84&end_date=%D9%85%D8%AB%D8%A7%D9%84",
+                                    "raw": "{{base_url}}/menu/items/{{menu_item_id}}/cost?branch_id=%7B%7Bbranch_id%7D%7D&menu_item_size_id=1&start_date=%D9%85%D8%AB%D8%A7%D9%84&end_date=%D9%85%D8%AB%D8%A7%D9%84",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -14760,6 +15001,11 @@
                                             "description": "nullable, integer"
                                         },
                                         {
+                                            "key": "menu_item_size_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
                                             "key": "start_date",
                                             "value": "مثال",
                                             "description": "nullable, date"
@@ -14771,7 +15017,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Cost — menu/items/{item}/cost\n\nAuth: Bearer token + tenant header"
+                                "description": "Food cost, overhead, full cost, and true margin. Pass ?menu_item_size_id= to cost one size against its own price and recipe.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -14811,7 +15057,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/items/{{menu_item_id}}/recipe?branch_id=%7B%7Bbranch_id%7D%7D&start_date=%D9%85%D8%AB%D8%A7%D9%84&end_date=%D9%85%D8%AB%D8%A7%D9%84",
+                                    "raw": "{{base_url}}/menu/items/{{menu_item_id}}/recipe?branch_id=%7B%7Bbranch_id%7D%7D&menu_item_size_id=1&start_date=%D9%85%D8%AB%D8%A7%D9%84&end_date=%D9%85%D8%AB%D8%A7%D9%84",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -14828,6 +15074,11 @@
                                             "description": "nullable, integer"
                                         },
                                         {
+                                            "key": "menu_item_size_id",
+                                            "value": "1",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
                                             "key": "start_date",
                                             "value": "مثال",
                                             "description": "nullable, date"
@@ -14839,7 +15090,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Show — menu/items/{item}/recipe\n\nAuth: Bearer token + tenant header"
+                                "description": "Show the recipe and food cost. Pass ?menu_item_size_id= to see the recipe a size actually uses; inherits_base_recipe is true when that size has no recipe of its own. menu_price is the size price.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -14891,16 +15142,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Sync — menu/items/{item}/recipe\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"lines\": [\n        {\n            \"ingredient_id\": \"{{ingredient_id}}\",\n            \"quantity\": 2\n        }\n    ]\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Replace a recipe. Without menu_item_size_id this is the base recipe (lines required). With menu_item_size_id it replaces only that size recipe; send lines [] to remove it so the size uses the base recipe again. Stock deducts the size recipe when one exists, otherwise the base recipe.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -16670,16 +16912,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Store — admin/tenants\n\nAuth: Admin Bearer token",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"restaurant_name\": \"مطعم النيل\",\n    \"description\": \"مثال\",\n    \"subdomain\": \"nilerestaurant\",\n    \"locale\": \"ar\",\n    \"owner_name\": \"محمد أحمد\",\n    \"owner_email\": \"owner@nilerestaurant.eg\",\n    \"owner_password\": \"SecurePass123!\",\n    \"owner_phone\": \"+201012345678\",\n    \"branch_name\": \"فرع وسط البلد\",\n    \"branch_name_ar\": \"فرع وسط البلد\",\n    \"branch_description\": \"مثال\",\n    \"branch_address\": \"شارع قصر النيل، وسط البلد، القاهرة\",\n    \"branch_phone\": \"+201012345678\",\n    \"timezone\": \"Africa/Cairo\",\n    \"plan\": \"starter\",\n    \"status\": \"active\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Store — admin/tenants\n\nAuth: Admin Bearer token"
                             }
                         },
                         {
@@ -16789,16 +17022,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — admin/tenants/{tenant}\n\nAuth: Admin Bearer token",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"description\": \"مثال\",\n    \"subdomain\": \"nilerestaurant\",\n    \"locale\": \"ar\",\n    \"custom_domain\": \"menu.nilerestaurant.com\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Update — admin/tenants/{tenant}\n\nAuth: Admin Bearer token"
                             }
                         },
                         {
@@ -16932,6 +17156,271 @@
                         }
                     ],
                     "description": ""
+                },
+                {
+                    "name": "9.4 QR Menu Themes",
+                    "item": [
+                        {
+                            "name": "GET · admin/qr-menu-themes",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "List QR menu themes. Each theme has an id, slug, active flag, restaurant count, and CSS files.\n\nAuth: Admin Bearer token"
+                            }
+                        },
+                        {
+                            "name": "GET · admin/qr-menu-themes/{theme}",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes/{theme}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes",
+                                        "{theme}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Show one QR menu theme, including its CSS file URLs.\n\nAuth: Admin Bearer token"
+                            }
+                        },
+                        {
+                            "name": "POST · admin/qr-menu-themes",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Create a QR menu theme. Send one or more CSS files (lowercase names such as theme.css). The theme id is the id restaurants register on.\n\nAuth: Admin Bearer token",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"slug\": \"مثال\",\n    \"description\": \"مثال\",\n    \"is_active\": true,\n    \"files\": []\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "POST · admin/qr-menu-themes/{theme}/files",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes/{theme}/files",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes",
+                                        "{theme}",
+                                        "files"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Add CSS files to a theme. Uploading an existing filename replaces that file.\n\nAuth: Admin Bearer token",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"files\": []\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "PATCH · admin/qr-menu-themes/{theme}",
+                            "request": {
+                                "method": "PATCH",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes/{theme}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes",
+                                        "{theme}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Update a theme name, slug, description, or is_active flag. CSS files are unchanged.\n\nAuth: Admin Bearer token",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"name\": \"Downtown Branch\",\n    \"slug\": \"مثال\",\n    \"description\": \"مثال\",\n    \"is_active\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "DELETE · admin/qr-menu-themes/{theme}",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes/{theme}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes",
+                                        "{theme}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Delete a theme and its CSS files. Restaurants registered on it are unregistered.\n\nAuth: Admin Bearer token"
+                            }
+                        },
+                        {
+                            "name": "DELETE · admin/qr-menu-themes/{theme}/files/{file}",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{admin_token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/admin/qr-menu-themes/{theme}/files/{file}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "admin",
+                                        "qr-menu-themes",
+                                        "{theme}",
+                                        "files",
+                                        "{file}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Remove one CSS file. A theme must keep at least one file.\n\nAuth: Admin Bearer token"
+                            }
+                        }
+                    ],
+                    "description": "Create the QR menu theme catalog. Each theme has an id and one or more CSS files. Restaurants register on a theme id."
                 }
             ]
         },
@@ -17336,6 +17825,259 @@
                                     }
                                 }
                             }
+                        }
+                    ],
+                    "description": ""
+                }
+            ]
+        },
+        {
+            "name": "99 · Other",
+            "item": [
+                {
+                    "name": "menu/branches/{branch}",
+                    "item": [
+                        {
+                            "name": "GET · menu/branches/{branch}",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/menu/branches/{{branch_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "menu",
+                                        "branches",
+                                        "{branch}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Show — menu/branches/{branch}\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "menu/branches/{branch}/categories/{category}",
+                    "item": [
+                        {
+                            "name": "PUT · menu/branches/{branch}/categories/{category}",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/menu/branches/{{branch_id}}/categories/{{category_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "menu",
+                                        "branches",
+                                        "{branch}",
+                                        "categories",
+                                        "{category}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Update Category — menu/branches/{branch}/categories/{category}\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"is_visible\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "menu/branches/{branch}/items/{item}",
+                    "item": [
+                        {
+                            "name": "PUT · menu/branches/{branch}/items/{item}",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/menu/branches/{{branch_id}}/items/{{menu_item_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "menu",
+                                        "branches",
+                                        "{branch}",
+                                        "items",
+                                        "{item}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Update Item — menu/branches/{branch}/items/{item}\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"is_available\": true,\n    \"price\": 45\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "pages",
+                    "item": [
+                        {
+                            "name": "GET · pages",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/pages",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "pages"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Index — pages\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
                         }
                     ],
                     "description": ""

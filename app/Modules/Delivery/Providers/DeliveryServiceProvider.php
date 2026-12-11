@@ -8,6 +8,7 @@ use App\Modules\Delivery\Aggregators\Services\AggregatorOrderService;
 use App\Modules\Delivery\Customers\Services\CustomerAddressService;
 use App\Modules\Delivery\Customers\Services\CustomerService;
 use App\Modules\Delivery\QRMenu\Services\QRMenuService;
+use App\Modules\Delivery\QRMenu\Services\QRMenuThemeService;
 use App\Modules\Delivery\Riders\Services\DeliveryService;
 use App\Modules\Delivery\WhatsApp\Services\WhatsAppNotificationService;
 use App\Modules\Delivery\WhatsApp\Services\WhatsAppOrderService;
@@ -20,6 +21,7 @@ class DeliveryServiceProvider extends ServiceProvider
         $this->app->singleton(CustomerService::class);
         $this->app->singleton(CustomerAddressService::class);
         $this->app->singleton(QRMenuService::class);
+        $this->app->singleton(QRMenuThemeService::class);
         $this->app->singleton(DeliveryService::class);
         $this->app->singleton(WhatsAppOrderService::class);
         $this->app->singleton(WhatsAppNotificationService::class);

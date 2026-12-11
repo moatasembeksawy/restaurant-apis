@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Tenant\Models;
 
 use App\Models\User;
+use App\Modules\Delivery\QRMenu\Models\QRMenuTheme;
 use App\Modules\Tenant\Subscription\Models\Subscription;
 use App\Modules\Tenant\Support\SocialLinks;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
@@ -30,6 +32,7 @@ class Tenant extends Model implements HasMedia
         'description',
         'social_links',
         'logo_url',
+        'qr_menu_theme_id',
         'subdomain',
         'custom_domain',
         'custom_domain_verification_token',
@@ -167,6 +170,11 @@ class Tenant extends Model implements HasMedia
     }
 
     // ── Relations ──────────────────────────────────────────────────────────────
+
+    public function qrMenuTheme(): BelongsTo
+    {
+        return $this->belongsTo(QRMenuTheme::class, 'qr_menu_theme_id');
+    }
 
     public function branches(): HasMany
     {

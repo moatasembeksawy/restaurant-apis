@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Modules\Delivery\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Delivery\Customers\Http\Controllers\CustomerController;
+use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuThemeController;
 use App\Modules\Delivery\Riders\Http\Controllers\RiderController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware('feature:qr_menu')->get('qr-menu-themes', [QRMenuThemeController::class, 'index']);
 
 Route::middleware('feature:customers')->group(function (): void {
     Route::get('customers', [CustomerController::class, 'index']);

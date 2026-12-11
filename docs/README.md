@@ -74,7 +74,7 @@ Only one business day can be open per branch. Closing is blocked while shifts or
 ## Offline POS
 
 1. Download `GET /offline/bootstrap?branch_id={id}` while connected and store `cursor`.
-2. Persist menu (including item `parts`), packages, offers, tables, districts, staff, printers, open orders, shift, and business day locally.
+2. Persist menu (including item `sizes` and `parts`), packages, offers, tables, districts, staff, printers, open orders, shift, and business day locally.
 3. Queue operations locally with stable device, operation, order, item, and payment UUIDs.
 4. Upload up to 100 operations with `POST /offline/sync`.
 5. Remove `applied` and `duplicate` operations from the outbox. Show `rejected` operations for correction.
@@ -97,6 +97,8 @@ Supported operations: `order.created`, `order.item_added`, `order.item_updated`,
 
 On `order.item_added`, `selections` may sit on the payload or on each item. A plain item with no parts ignores `selections`.
 
+Snapshot `menu_items` also carry `sizes` with branch prices. Send `menu_item_size_id` on each line the cashier sized; without it the default size is sold.
+
 Customers are not part of the snapshot. For offline delivery, collect `customer_phone`, `customer_name`, `delivery_address`, and optional `district_id` on `order.created`. Sync finds or creates the customer by phone. Address-only delivery is allowed (no customer record).
 
 ## Kitchen / POS on LAN
@@ -107,11 +109,11 @@ Customers are not part of the snapshot. For offline delivery, collect `customer_
 4. Show staff `local_number` / `daily_number`, never client UUIDs.
 5. When internet returns, `POST /hub/cloud-sync` or `php artisan pos:hub:sync` uploads the same operations to `POST /offline/sync`.
 
-Hub routes are `/api/v1/hub/*`. They do not use Sanctum or tenant middleware. Send `X-Hub-Token`. Hub `order.created` items use the same `selections` as cloud sync.
+Hub routes are `/api/v1/hub/*`. They do not use Sanctum or tenant middleware. Send `X-Hub-Token`. Hub `order.created` items use the same `selections` and `menu_item_size_id` as cloud sync. Send `item_name_ar` as `"name - size"` so offline kitchen tickets show the size.
 
 ## QR menu
 
-`GET /qr/{token}/menu` returns each item’s `parts`. The customer picks a side, drink, or fish the same way the cashier does. `POST /qr/{token}/orders` accepts the same `selections` (`part_id` + `menu_item_id`, or `part_id` + `ingredient_id` + grams). Omit `selections` to use the defaults. A tea with no parts orders as it always has.
+`GET /qr/{token}/menu` returns each item’s available `sizes` (with branch prices) and `parts`. The customer picks a size, side, drink, or fish the same way the cashier does. The `branch` object includes `phone`, `secondary_phone`, and `complaints_phone` (the number for explanations and complaints). `POST /qr/{token}/orders` accepts `menu_item_size_id` and the same `selections` (`part_id` + `menu_item_id`, or `part_id` + `ingredient_id` + grams). Omit them to use the defaults. A tea with no sizes or parts orders as it always has.
 
 ## Delivery dispatch
 
@@ -140,6 +142,62 @@ Send and receive may omit `items` to use the full previous-step quantities, or s
 3. Submit it with `POST /inventory/purchase-orders/{purchaseOrder}/submit`; status becomes `ordered`.
 4. Check the delivered goods with `POST /inventory/purchase-orders/{purchaseOrder}/receive`, providing every line's actual quantity and unit cost. Status becomes `received`, but stock is unchanged.
 5. Complete it with `POST /inventory/purchase-orders/{purchaseOrder}/complete`; verified quantities are added to stock and status becomes `completed`.
+
+## Menu item sizes
+
+Use `sizes` when the same dish sells as small, medium, or large. Each size has its own price, and can have its own recipe. Omit `sizes` for a single-price item.
+
+```json
+{
+  "category_id": 1,
+  "name_ar": "بيتزا",
+  "sizes": [
+    { "name_ar": "صغير", "price": 60 },
+    { "name_ar": "وسط", "price": 80, "is_default": true },
+    { "name_ar": "كبير", "price": 100 }
+  ]
+}
+```
+
+- `price` is optional when `sizes` is sent. The item price follows the default size (`is_default`, or the first size).
+- On update, send each kept size with its `id`; sizes without an `id` are added, and missing ones are deleted. A size still used by a package cannot be deleted. Omit `sizes` to leave them unchanged.
+- Set `is_available: false` to stop selling one size without hiding the item.
+
+Order a size with `menu_item_size_id`. Without it, the default size is sold.
+
+```json
+{ "menu_item_id": 30, "menu_item_size_id": 3, "quantity": 2 }
+```
+
+The order line stores `menu_item_size_id` and `size_name_ar`, and `item_name_ar` becomes `"بيتزا - كبير"`. Kitchen tickets, receipts, ETA invoices, and sales reports show the size with no extra work.
+
+A branch price override moves every size by the same amount. With the default at 80 and a branch override of 90, the 100 size sells for 110 in that branch.
+
+**Recipes per size** — `PUT /menu/items/{item}/recipe` without `menu_item_size_id` saves the base recipe. With it, the recipe applies to that size only:
+
+```json
+{
+  "menu_item_size_id": 3,
+  "lines": [{ "ingredient_id": 5, "quantity": 0.5 }]
+}
+```
+
+A size without its own recipe uses the base one. Send `"lines": []` with the size to go back to the base recipe. On pay, stock deducts the recipe of the size that was sold. `GET /menu/items/{item}/recipe?menu_item_size_id=3` and `/cost?menu_item_size_id=3` return that size's price, cost, and `inherits_base_recipe`.
+
+**Packages** — a fixed slot or a choice option may set `menu_item_size_id`. One slot can offer small and large pizza as two options with different `extra_price`:
+
+```json
+{
+  "type": "choice",
+  "name_ar": "اختار الحجم",
+  "options": [
+    { "menu_item_id": 30, "menu_item_size_id": 1 },
+    { "menu_item_id": 30, "menu_item_size_id": 3, "extra_price": 30 }
+  ]
+}
+```
+
+Order it with `{ "slot_id": 7, "menu_item_id": 30, "menu_item_size_id": 3 }`. Slots and options without a size use the item's default size.
 
 ## Configurable menu item parts
 

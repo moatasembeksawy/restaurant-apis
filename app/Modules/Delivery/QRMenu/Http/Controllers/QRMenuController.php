@@ -27,7 +27,9 @@ class QRMenuController extends Controller
     public function __construct(private readonly QRMenuService $qrMenu) {}
 
     /**
-     * Get public menu
+     * Get public menu.
+     *
+     * The branch includes phone, secondary_phone, and complaints_phone (explanations and complaints). theme is the CSS theme the restaurant is registered on.
      */
     public function show(string $token): JsonResponse
     {

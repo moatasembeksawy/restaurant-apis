@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenant\Services;
 
+use App\Modules\Delivery\QRMenu\Services\QRMenuThemeService;
 use App\Modules\POS\Orders\Support\OrderCharges;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
@@ -18,6 +19,7 @@ class TenantSettingsService
     public function __construct(
         private readonly SubscriptionService $subscriptions,
         private readonly CustomDomainService $domains,
+        private readonly QRMenuThemeService $themes,
     ) {}
 
     /** @return array<string, mixed> */
@@ -25,6 +27,7 @@ class TenantSettingsService
     {
         $qrBranch = $tenant->defaultBranch ?? $tenant->branches()->where('is_active', true)->first();
         $qrBranch = $qrBranch instanceof Branch ? $qrBranch : null;
+        $tenant->loadMissing('qrMenuTheme.files');
 
         return [
             'name' => $tenant->name,
@@ -46,6 +49,7 @@ class TenantSettingsService
             'service_charge_applies_to' => $tenant->service_charge_applies_to ?? OrderCharges::DEFAULT_SERVICE_CHARGE_APPLIES_TO,
             'qr_menu_token' => $qrBranch?->qr_menu_token,
             'qr_menu_url' => $qrBranch?->qrMenuUrl(),
+            'qr_menu_theme' => $this->themes->forSettings($tenant->qrMenuTheme),
             'subscription' => $this->subscriptions->currentPlanDetails($tenant),
         ];
     }
@@ -110,6 +114,11 @@ class TenantSettingsService
         if (array_key_exists('elmenus_webhook_secret', $data)) {
             $updates['elmenus_webhook_secret'] = $data['elmenus_webhook_secret'];
             $auditFields[] = 'elmenus_webhook_secret';
+        }
+
+        if (array_key_exists('qr_menu_theme_id', $data)) {
+            $updates['qr_menu_theme_id'] = $this->themes->resolveRegistrationId($data['qr_menu_theme_id']);
+            $auditFields[] = 'qr_menu_theme_id';
         }
 
         foreach (['tax_rate', 'tax_rate_applies_to', 'service_charge_rate', 'service_charge_applies_to'] as $field) {
