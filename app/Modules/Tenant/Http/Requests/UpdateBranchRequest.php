@@ -17,6 +17,8 @@ class UpdateBranchRequest extends ApiFormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'secondary_phone' => ['nullable', 'string', 'max:20'],
+            'complaints_phone' => ['nullable', 'string', 'max:20'],
             'timezone' => ['nullable', 'timezone'],
             'is_active' => ['sometimes', 'boolean'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],

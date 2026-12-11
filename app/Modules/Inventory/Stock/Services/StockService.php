@@ -12,6 +12,7 @@ use App\Modules\Inventory\Stock\Models\StockMovement;
 use App\Modules\Inventory\Suppliers\Models\PurchaseOrder;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
@@ -137,10 +138,10 @@ class StockService
 
                 $skipIngredientIds = $this->deductWeightSelections($order, $orderItem);
 
-                $recipes = Recipe::query()
-                    ->where('menu_item_id', $orderItem->menu_item_id)
-                    ->with('ingredient')
-                    ->get();
+                $recipes = $this->effectiveRecipe(
+                    (int) $orderItem->menu_item_id,
+                    $orderItem->menu_item_size_id !== null ? (int) $orderItem->menu_item_size_id : null,
+                );
 
                 foreach ($recipes as $recipe) {
                     if (isset($skipIngredientIds[(int) $recipe->ingredient_id])) {
@@ -445,14 +446,48 @@ class StockService
     }
 
     /**
+     * A size uses its own recipe when it has one, otherwise the item's base
+     * recipe (the rows without a size).
+     *
+     * @return Collection<int, Recipe>
+     */
+    public function effectiveRecipe(int $menuItemId, ?int $sizeId): Collection
+    {
+        if ($sizeId !== null) {
+            $sized = $this->recipeRows($menuItemId, $sizeId);
+
+            if ($sized->isNotEmpty()) {
+                return $sized;
+            }
+        }
+
+        return $this->recipeRows($menuItemId, null);
+    }
+
+    /**
+     * @return Collection<int, Recipe>
+     */
+    private function recipeRows(int $menuItemId, ?int $sizeId): Collection
+    {
+        return Recipe::query()
+            ->where('menu_item_id', $menuItemId)
+            ->when(
+                $sizeId === null,
+                fn ($query) => $query->whereNull('menu_item_size_id'),
+                fn ($query) => $query->where('menu_item_size_id', $sizeId),
+            )
+            ->with('ingredient')
+            ->get()
+            ->toBase();
+    }
+
+    /**
      * @return array{lines: array<int, array<string, mixed>>, total_cost: float, menu_price: float, profit_margin: float|null}
      */
-    public function recipeCost(MenuItem $menuItem): array
+    public function recipeCost(MenuItem $menuItem, ?MenuItemSize $size = null): array
     {
-        $recipes = Recipe::query()
-            ->where('menu_item_id', $menuItem->id)
-            ->with('ingredient')
-            ->get();
+        $recipes = $this->effectiveRecipe($menuItem->id, $size?->id);
+        $inheritsBase = $size !== null && $recipes->contains(fn (Recipe $recipe): bool => $recipe->menu_item_size_id === null);
 
         $lines = $recipes->map(fn (Recipe $recipe) => [
             'ingredient_id' => $recipe->ingredient_id,
@@ -464,11 +499,13 @@ class StockService
         ])->values()->all();
 
         $totalCost = round($recipes->sum(fn (Recipe $r) => $r->lineCost()), 4);
-        $menuPrice = (float) $menuItem->price;
+        $menuPrice = (float) ($size->price ?? $menuItem->price);
 
         return [
             'menu_item_id' => $menuItem->id,
-            'name_ar' => $menuItem->name_ar,
+            'menu_item_size_id' => $size?->id,
+            'name_ar' => $menuItem->nameWithSize($size),
+            'inherits_base_recipe' => $inheritsBase,
             'lines' => $lines,
             'total_cost' => $totalCost,
             'menu_price' => $menuPrice,
@@ -481,9 +518,30 @@ class StockService
     /**
      * @param  array<int, array{ingredient_id: int, quantity: float}>  $lines
      */
-    public function syncRecipe(MenuItem $menuItem, array $lines): Collection
+    /**
+     * Replace the base recipe, or one size's recipe when a size is given.
+     * An empty size recipe makes that size fall back to the base recipe.
+     *
+     * @param  array<int, array{ingredient_id: int, quantity: float}>  $lines
+     */
+    public function syncRecipe(MenuItem $menuItem, array $lines, ?MenuItemSize $size = null): Collection
     {
-        Recipe::query()->where('menu_item_id', $menuItem->id)->delete();
+        if ($size !== null && (int) $size->menu_item_id !== $menuItem->id) {
+            throw new InvalidArgumentException('Size does not belong to this menu item.');
+        }
+
+        if ($size === null && $lines === []) {
+            throw new InvalidArgumentException('A recipe needs at least one ingredient.');
+        }
+
+        Recipe::query()
+            ->where('menu_item_id', $menuItem->id)
+            ->when(
+                $size === null,
+                fn ($query) => $query->whereNull('menu_item_size_id'),
+                fn ($query) => $query->where('menu_item_size_id', $size?->id),
+            )
+            ->delete();
 
         $created = collect();
 
@@ -494,6 +552,7 @@ class StockService
 
             $created->push(Recipe::create([
                 'menu_item_id' => $menuItem->id,
+                'menu_item_size_id' => $size?->id,
                 'ingredient_id' => $line['ingredient_id'],
                 'quantity' => $line['quantity'],
             ]));
@@ -509,16 +568,23 @@ class StockService
 
     private function syncMenuItemCostPrice(MenuItem $menuItem): void
     {
-        $totalCost = round(
-            Recipe::query()
-                ->where('menu_item_id', $menuItem->id)
-                ->with('ingredient')
-                ->get()
-                ->sum(fn (Recipe $recipe) => $recipe->lineCost()),
-            2,
-        );
+        $menuItem->update(['cost_price' => $this->recipeTotal($this->recipeRows($menuItem->id, null))]);
 
-        $menuItem->update(['cost_price' => $totalCost]);
+        foreach ($menuItem->sizes()->get() as $size) {
+            $recipes = $this->effectiveRecipe($menuItem->id, $size->id);
+
+            if ($recipes->isNotEmpty()) {
+                $size->update(['cost_price' => $this->recipeTotal($recipes)]);
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, Recipe>  $recipes
+     */
+    private function recipeTotal(Collection $recipes): float
+    {
+        return round($recipes->sum(fn (Recipe $recipe) => $recipe->lineCost()), 2);
     }
 
     private function refreshMenuItemsCostForIngredient(int $ingredientId): void

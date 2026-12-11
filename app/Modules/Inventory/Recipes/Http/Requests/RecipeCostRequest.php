@@ -13,6 +13,7 @@ class RecipeCostRequest extends ApiFormRequest
     {
         return [
             'branch_id' => ['nullable', 'integer'],
+            'menu_item_size_id' => ['nullable', 'integer'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ];

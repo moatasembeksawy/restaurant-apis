@@ -23,6 +23,8 @@ class BranchFactory extends Factory
             'name_ar' => 'فرع '.fake()->city(),
             'address' => fake()->address(),
             'phone' => fake()->phoneNumber(),
+            'secondary_phone' => fake()->optional()->phoneNumber(),
+            'complaints_phone' => fake()->optional()->phoneNumber(),
             'is_default' => true,
             'timezone' => 'Africa/Cairo',
             'is_active' => true,

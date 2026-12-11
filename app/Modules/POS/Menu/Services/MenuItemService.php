@@ -7,6 +7,9 @@ namespace App\Modules\POS\Menu\Services;
 use App\Modules\Inventory\Stock\Models\Ingredient;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Models\MenuItemSize;
+use App\Modules\POS\Packages\Models\MenuPackageSlot;
+use App\Modules\POS\Packages\Models\MenuPackageSlotOption;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -21,9 +24,16 @@ class MenuItemService
         return DB::transaction(function () use ($data): MenuItem {
             /** @var list<array<string, mixed>> $parts */
             $parts = $data['parts'] ?? [];
-            unset($data['parts']);
+            /** @var list<array<string, mixed>> $sizes */
+            $sizes = $data['sizes'] ?? [];
+            unset($data['parts'], $data['sizes']);
+
+            if ($sizes !== []) {
+                $data['price'] = $sizes[$this->defaultSizeIndex($sizes)]['price'] ?? 0;
+            }
 
             $item = MenuItem::create($data);
+            $this->syncSizes($item, $sizes);
             $this->syncParts($item, $parts);
 
             return $item->fresh($this->relations()) ?? $item;
@@ -38,9 +48,19 @@ class MenuItemService
         return DB::transaction(function () use ($item, $data): MenuItem {
             /** @var list<array<string, mixed>>|null $parts */
             $parts = array_key_exists('parts', $data) ? $data['parts'] : null;
-            unset($data['parts']);
+            /** @var list<array<string, mixed>>|null $sizes */
+            $sizes = array_key_exists('sizes', $data) ? $data['sizes'] : null;
+            unset($data['parts'], $data['sizes']);
+
+            if ($sizes === null && $item->hasSizes()) {
+                unset($data['price']);
+            }
 
             $item->update($data);
+
+            if (is_array($sizes)) {
+                $this->syncSizes($item, $sizes);
+            }
 
             if (is_array($parts)) {
                 $existing = $item->parts()->with('options')->get();
@@ -55,6 +75,107 @@ class MenuItemService
 
             return $item->fresh($this->relations()) ?? $item;
         });
+    }
+
+    /**
+     * Sizes are matched by id rather than recreated, because order lines,
+     * recipes and package slots keep pointing at them.
+     *
+     * @param  list<array<string, mixed>>  $sizes
+     */
+    public function syncSizes(MenuItem $item, array $sizes): void
+    {
+        $existing = $item->sizes()->get()->keyBy('id');
+        $defaultIndex = $this->defaultSizeIndex($sizes);
+        $names = [];
+        $keptIds = [];
+
+        foreach ($sizes as $index => $sizeData) {
+            $name = trim((string) ($sizeData['name_ar'] ?? ''));
+
+            if ($name === '') {
+                throw new InvalidArgumentException('Each size needs an Arabic name.');
+            }
+
+            if (isset($names[$name])) {
+                throw new InvalidArgumentException(__('Size name :name is duplicated.', ['name' => $name]));
+            }
+            $names[$name] = true;
+
+            $price = round((float) ($sizeData['price'] ?? -1), 2);
+            if ($price < 0) {
+                throw new InvalidArgumentException(__('Size :name needs a price.', ['name' => $name]));
+            }
+
+            $attributes = [
+                'name_ar' => $name,
+                'name_en' => $sizeData['name_en'] ?? null,
+                'price' => $price,
+                'is_default' => $index === $defaultIndex,
+                'is_available' => (bool) ($sizeData['is_available'] ?? true),
+                'sort_order' => (int) ($sizeData['sort_order'] ?? $index),
+            ];
+
+            if (array_key_exists('cost_price', $sizeData)) {
+                $attributes['cost_price'] = $sizeData['cost_price'] !== null ? round((float) $sizeData['cost_price'], 2) : null;
+            }
+
+            $sizeId = isset($sizeData['id']) && is_numeric($sizeData['id']) ? (int) $sizeData['id'] : null;
+
+            if ($sizeId !== null) {
+                $size = $existing->get($sizeId);
+
+                if (! $size instanceof MenuItemSize) {
+                    throw new InvalidArgumentException(__('Size :size_id does not belong to menu item :menu_item_id.', [
+                        'size_id' => $sizeId,
+                        'menu_item_id' => $item->id,
+                    ]));
+                }
+
+                $size->update($attributes);
+            } else {
+                $size = $item->sizes()->create($attributes);
+            }
+
+            $keptIds[] = $size->id;
+        }
+
+        $removedIds = $existing->keys()->diff($keptIds)->values()->all();
+
+        if ($removedIds !== []) {
+            $usedInPackage = MenuPackageSlot::query()->whereIn('menu_item_size_id', $removedIds)->exists()
+                || MenuPackageSlotOption::query()->whereIn('menu_item_size_id', $removedIds)->exists();
+
+            if ($usedInPackage) {
+                throw new InvalidArgumentException('A removed size is used in a package. Remove it from the package first.');
+            }
+
+            MenuItemSize::query()->whereIn('id', $removedIds)->delete();
+        }
+
+        // Offline clients pull menu changes by the item's updated_at.
+        $attributes = ['updated_at' => now()];
+
+        if ($sizes !== []) {
+            $attributes['price'] = round((float) $sizes[$defaultIndex]['price'], 2);
+        }
+
+        $item->forceFill($attributes)->save();
+        $item->unsetRelation('sizes');
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sizes
+     */
+    private function defaultSizeIndex(array $sizes): int
+    {
+        foreach ($sizes as $index => $size) {
+            if (filter_var($size['is_default'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                return $index;
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -390,6 +511,7 @@ class MenuItemService
         return [
             'category',
             'media',
+            'sizes',
             'parts.options.menuItem',
             'parts.options.ingredient',
             'parts.defaultMenuItem',

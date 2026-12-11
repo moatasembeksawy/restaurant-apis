@@ -6,6 +6,7 @@ namespace App\Modules\POS\Menu\Services;
 
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 
 /**
  * Resolved hide and price differences for one branch.
@@ -53,11 +54,38 @@ final class BranchMenuState
         return $this->priceOverride($item) ?? number_format((float) $item->price, 2, '.', '');
     }
 
+    /**
+     * A branch override is set against the item's default price, so sized
+     * items keep the same difference on every size.
+     */
+    public function sizePrice(MenuItem $item, MenuItemSize $size): string
+    {
+        $override = $this->priceOverride($item);
+        $price = (float) $size->price;
+
+        if ($override !== null) {
+            $price = max(0.0, $price + (float) $override - (float) $item->price);
+        }
+
+        return number_format($price, 2, '.', '');
+    }
+
+    public function linePrice(MenuItem $item, ?MenuItemSize $size): string
+    {
+        return $size === null ? $this->price($item) : $this->sizePrice($item, $size);
+    }
+
     public function applyPrice(MenuItem $item): void
     {
         $override = $this->priceOverride($item);
 
         if ($override !== null) {
+            if ($item->relationLoaded('sizes')) {
+                foreach ($item->sizes as $size) {
+                    $size->setAttribute('price', $this->sizePrice($item, $size));
+                }
+            }
+
             $item->setAttribute('price', $override);
         }
     }

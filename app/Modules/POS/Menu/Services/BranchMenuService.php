@@ -8,6 +8,7 @@ use App\Modules\POS\Menu\Models\MenuBranchCategoryOverride;
 use App\Modules\POS\Menu\Models\MenuBranchItemOverride;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Audit\AuditLogger;
 use InvalidArgumentException;
@@ -128,7 +129,7 @@ class BranchMenuService
     {
         $state = $this->forBranch($branch->id);
         $categories = MenuCategory::query()->orderBy('sort_order')->get();
-        $items = MenuItem::query()->with('category')->orderBy('sort_order')->get();
+        $items = MenuItem::query()->with(['category', 'sizes'])->orderBy('sort_order')->get();
 
         return [
             'branch_id' => $branch->id,
@@ -148,6 +149,12 @@ class BranchMenuService
                 'is_available' => $item->is_available,
                 'branch_is_available' => $state->itemAvailable($item),
                 'branch_price' => $state->price($item),
+                'sizes' => $item->sizes->map(fn (MenuItemSize $size): array => [
+                    'id' => $size->id,
+                    'name_ar' => $size->name_ar,
+                    'price' => number_format((float) $size->price, 2, '.', ''),
+                    'branch_price' => $state->sizePrice($item, $size),
+                ])->values()->all(),
             ])->values()->all(),
         ];
     }

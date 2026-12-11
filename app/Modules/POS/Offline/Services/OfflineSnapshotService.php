@@ -10,6 +10,7 @@ use App\Modules\POS\Menu\Models\MenuBranchItemOverride;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\BranchMenuState;
 use App\Modules\POS\Offers\Models\Offer;
@@ -140,6 +141,7 @@ class OfflineSnapshotService
             'menu_items' => MenuItem::query()
                 ->with([
                     'category',
+                    'sizes',
                     'parts.options.menuItem',
                     'parts.options.ingredient',
                     'parts.defaultMenuItem',
@@ -175,6 +177,15 @@ class OfflineSnapshotService
                         'preparation_time' => $item->preparation_time,
                         'sort_order' => $item->sort_order,
                         'updated_at' => $item->updated_at?->toISOString(),
+                        'sizes' => $item->sizes->map(fn (MenuItemSize $size): array => [
+                            'id' => $size->id,
+                            'name_ar' => $size->name_ar,
+                            'name_en' => $size->name_en,
+                            'price' => (float) $state->sizePrice($item, $size),
+                            'is_default' => $size->is_default,
+                            'is_available' => $size->is_available,
+                            'sort_order' => $size->sort_order,
+                        ])->values()->all(),
                         'parts' => $this->serializeParts($item),
                     ];
                 })
@@ -330,6 +341,7 @@ class OfflineSnapshotService
                     'id' => $slot->id,
                     'type' => $slot->type,
                     'menu_item_id' => $slot->menu_item_id,
+                    'menu_item_size_id' => $slot->menu_item_size_id,
                     'quantity' => $slot->quantity,
                     'name_ar' => $slot->name_ar,
                     'name_en' => $slot->name_en,
@@ -339,6 +351,7 @@ class OfflineSnapshotService
                     'options' => $slot->options->map(fn ($option): array => [
                         'id' => $option->id,
                         'menu_item_id' => $option->menu_item_id,
+                        'menu_item_size_id' => $option->menu_item_size_id,
                         'extra_price' => (float) $option->extra_price,
                         'is_available' => $option->is_available,
                     ])->values()->all(),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Packages\Services;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
@@ -31,7 +32,7 @@ class PackageExpansionService
         }
 
         $package = MenuPackage::query()
-            ->with(['slots.options.menuItem', 'slots.menuItem'])
+            ->with(MenuPackage::SLOT_RELATIONS)
             ->find($line['package_id']);
 
         if (! $package instanceof MenuPackage) {
@@ -80,12 +81,16 @@ class PackageExpansionService
         ]);
 
         foreach ($resolved['components'] as $component) {
+            $size = $component['size'] ?? null;
+
             $order->items()->create([
                 'line_type' => OrderItem::LINE_COMPONENT,
                 'menu_item_id' => $component['menu_item']->id,
+                'menu_item_size_id' => $size?->id,
                 'package_id' => $package->id,
                 'parent_id' => $parent->id,
-                'item_name_ar' => $component['menu_item']->name_ar,
+                'item_name_ar' => $component['menu_item']->nameWithSize($size),
+                'size_name_ar' => $size?->name_ar,
                 'unit_price' => 0,
                 'quantity' => $component['quantity'] * $quantity,
                 'subtotal' => 0,
@@ -101,8 +106,8 @@ class PackageExpansionService
      * @param  array<int|string, mixed>  $selections
      * @return array{
      *     extra_price: float,
-     *     snapshot: list<array{slot_id: int, menu_item_ids: list<int>}>,
-     *     components: list<array{menu_item: MenuItem, quantity: int, notes?: string|null}>
+     *     snapshot: list<array{slot_id: int, menu_item_ids: list<int>, menu_item_size_ids: list<int|null>}>,
+     *     components: list<array{menu_item: MenuItem, size: MenuItemSize|null, quantity: int, notes?: string|null}>
      * }
      */
     public function resolveSelections(MenuPackage $package, array $selections): array
@@ -122,14 +127,15 @@ class PackageExpansionService
 
                 $components[] = [
                     'menu_item' => $item,
+                    'size' => $this->componentSize($item, $slot->menu_item_size_id, $slot->id),
                     'quantity' => max(1, (int) $slot->quantity),
                 ];
 
                 continue;
             }
 
-            $selectedIds = $bySlot[$slot->id] ?? [];
-            $count = count($selectedIds);
+            $selected = $bySlot[$slot->id] ?? [];
+            $count = count($selected);
             $min = (int) $slot->min_select;
             $max = (int) $slot->max_select;
 
@@ -143,27 +149,32 @@ class PackageExpansionService
                 );
             }
 
-            $options = $slot->options->keyBy('menu_item_id');
+            $itemIds = [];
+            $sizeIds = [];
 
-            foreach ($selectedIds as $menuItemId) {
-                $option = $options->get($menuItemId);
-                if (! $option instanceof MenuPackageSlotOption || ! $option->isSellable()) {
+            foreach ($selected as $option) {
+                if (! $option instanceof MenuPackageSlotOption || ! $option->isSellable() || ! $option->menuItem instanceof MenuItem) {
                     throw new InvalidArgumentException(__('Menu item :menu_item_id is not a valid option for slot :slot_id.', [
-                        'menu_item_id' => $menuItemId,
+                        'menu_item_id' => $option instanceof MenuPackageSlotOption ? $option->menu_item_id : $option,
                         'slot_id' => $slot->id,
                     ]));
                 }
 
+                $size = $this->componentSize($option->menuItem, $option->menu_item_size_id, $slot->id);
                 $extraPrice += (float) $option->extra_price;
                 $components[] = [
                     'menu_item' => $option->menuItem,
+                    'size' => $size,
                     'quantity' => max(1, (int) $slot->quantity),
                 ];
+                $itemIds[] = (int) $option->menu_item_id;
+                $sizeIds[] = $size?->id;
             }
 
             $snapshot[] = [
                 'slot_id' => $slot->id,
-                'menu_item_ids' => $selectedIds,
+                'menu_item_ids' => $itemIds,
+                'menu_item_size_ids' => $sizeIds,
             ];
         }
 
@@ -196,15 +207,21 @@ class PackageExpansionService
         }
 
         if (isset($line['menu_item_id']) && is_numeric($line['menu_item_id'])) {
-            $selections[] = (int) $line['menu_item_id'];
+            $sizeId = MenuItemSize::idFrom($line);
+            $selections[] = $sizeId === null
+                ? (int) $line['menu_item_id']
+                : ['menu_item_id' => (int) $line['menu_item_id'], 'menu_item_size_id' => $sizeId];
         }
 
         return $selections;
     }
 
     /**
+     * Each slot maps to the chosen options. A bare int is a menu item the
+     * slot does not offer; it is reported after the selection count check.
+     *
      * @param  array<int|string, mixed>  $selections
-     * @return array<int, list<int>>
+     * @return array<int, list<MenuPackageSlotOption|int>>
      */
     private function indexSelections(MenuPackage $package, array $selections): array
     {
@@ -224,6 +241,7 @@ class PackageExpansionService
             }
 
             $itemIds = $this->menuItemIdsFrom($selection);
+            $sizeId = MenuItemSize::idFrom($selection);
             $matchedSlot = $slotId > 0 ? $choiceSlots->firstWhere('id', $slotId) : null;
 
             if (! $matchedSlot instanceof MenuPackageSlot && $slotId > 0) {
@@ -231,32 +249,36 @@ class PackageExpansionService
                 if ($matchedSlot instanceof MenuPackageSlot && $itemIds === []) {
                     $option = $matchedSlot->options->firstWhere('id', $slotId);
                     if ($option instanceof MenuPackageSlotOption) {
-                        $itemIds = [(int) $option->menu_item_id];
+                        $bySlot[$matchedSlot->id][] = $option;
+
+                        continue;
                     }
                 }
             }
 
             if ($matchedSlot instanceof MenuPackageSlot) {
-                $bySlot[$matchedSlot->id] = array_merge($bySlot[$matchedSlot->id] ?? [], $itemIds);
+                foreach ($itemIds as $itemId) {
+                    $bySlot[$matchedSlot->id][] = $this->optionFor($matchedSlot, $itemId, $sizeId) ?? $itemId;
+                }
 
                 continue;
             }
 
             if ($slotId > 0 && $itemIds === []) {
-                $unassigned[] = $slotId;
+                $unassigned[] = ['id' => $slotId, 'size_id' => null];
             }
 
             foreach ($itemIds as $itemId) {
-                $unassigned[] = $itemId;
+                $unassigned[] = ['id' => $itemId, 'size_id' => $sizeId];
             }
         }
 
-        foreach ($unassigned as $candidateId) {
-            $this->assignItemToSlot($bySlot, $choiceSlots, $candidateId);
+        foreach ($unassigned as $candidate) {
+            $this->assignItemToSlot($bySlot, $choiceSlots, $candidate['id'], $candidate['size_id']);
         }
 
         foreach ($choiceSlots as $slot) {
-            $bySlot[$slot->id] = array_values(array_unique(array_map('intval', $bySlot[$slot->id] ?? [])));
+            $bySlot[$slot->id] = $this->uniqueSelections($bySlot[$slot->id] ?? []);
 
             if ($bySlot[$slot->id] !== []) {
                 continue;
@@ -268,9 +290,7 @@ class PackageExpansionService
 
             $min = (int) $slot->min_select;
             if ($available->count() === $min && $min <= (int) $slot->max_select) {
-                $bySlot[$slot->id] = $available
-                    ->map(fn (MenuPackageSlotOption $option): int => (int) $option->menu_item_id)
-                    ->all();
+                $bySlot[$slot->id] = $available->all();
             }
         }
 
@@ -278,36 +298,85 @@ class PackageExpansionService
     }
 
     /**
-     * @param  array<int, list<int>>  $bySlot
+     * @param  list<MenuPackageSlotOption|int>  $selected
+     * @return list<MenuPackageSlotOption|int>
+     */
+    private function uniqueSelections(array $selected): array
+    {
+        $unique = [];
+
+        foreach ($selected as $entry) {
+            $key = $entry instanceof MenuPackageSlotOption ? 'option:'.$entry->id : 'item:'.$entry;
+            $unique[$key] ??= $entry;
+        }
+
+        return array_values($unique);
+    }
+
+    /**
+     * Without a size, prefer the option that is not tied to a size, then any
+     * sellable one, so older clients that only send menu_item_id still work.
+     */
+    private function optionFor(MenuPackageSlot $slot, int $menuItemId, ?int $sizeId): ?MenuPackageSlotOption
+    {
+        $candidates = $slot->options->filter(
+            fn (MenuPackageSlotOption $option): bool => (int) $option->menu_item_id === $menuItemId,
+        );
+
+        if ($sizeId !== null) {
+            return $candidates->first(
+                fn (MenuPackageSlotOption $option): bool => (int) $option->menu_item_size_id === $sizeId,
+            );
+        }
+
+        return $candidates->first(fn (MenuPackageSlotOption $option): bool => $option->menu_item_size_id === null)
+            ?? $candidates->first(fn (MenuPackageSlotOption $option): bool => $option->isSellable())
+            ?? $candidates->first();
+    }
+
+    /**
+     * @param  array<int, list<MenuPackageSlotOption|int>>  $bySlot
      * @param  Collection<int, MenuPackageSlot>  $choiceSlots
      */
-    private function assignItemToSlot(array &$bySlot, Collection $choiceSlots, int $candidateId): bool
+    private function assignItemToSlot(array &$bySlot, Collection $choiceSlots, int $candidateId, ?int $sizeId): bool
     {
         foreach ($choiceSlots as $slot) {
-            $option = $slot->options->first(
-                fn (MenuPackageSlotOption $row): bool => (int) $row->menu_item_id === $candidateId
-                    || (int) $row->id === $candidateId,
-            );
+            $option = $this->optionFor($slot, $candidateId, $sizeId);
+
+            if (! $option instanceof MenuPackageSlotOption && $sizeId === null) {
+                $option = $slot->options->firstWhere('id', $candidateId);
+            }
 
             if (! $option instanceof MenuPackageSlotOption) {
                 continue;
             }
 
             $current = $bySlot[$slot->id] ?? [];
-            if (in_array((int) $option->menu_item_id, $current, true)) {
-                return true;
+            foreach ($current as $entry) {
+                if ($entry instanceof MenuPackageSlotOption && $entry->id === $option->id) {
+                    return true;
+                }
             }
 
             if (count($current) >= (int) $slot->max_select) {
                 continue;
             }
 
-            $bySlot[$slot->id] = [...$current, (int) $option->menu_item_id];
+            $bySlot[$slot->id] = [...$current, $option];
 
             return true;
         }
 
         return false;
+    }
+
+    private function componentSize(MenuItem $item, ?int $sizeId, int $slotId): ?MenuItemSize
+    {
+        try {
+            return $item->resolveSize($sizeId);
+        } catch (InvalidArgumentException) {
+            throw new InvalidArgumentException(__('Package slot :slot_id is unavailable.', ['slot_id' => $slotId]));
+        }
     }
 
     /**

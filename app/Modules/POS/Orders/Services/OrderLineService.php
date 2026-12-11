@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Orders\Services;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\ItemPartExpansionService;
 use App\Modules\POS\Orders\Models\Order;
@@ -32,6 +33,7 @@ class OrderLineService
         $menuItemId = (int) ($line['menu_item_id'] ?? 0);
         $menuItem = MenuItem::query()->with([
             'category',
+            'sizes',
             'parts.options.menuItem',
             'parts.options.ingredient',
             'parts.defaultMenuItem',
@@ -53,10 +55,11 @@ class OrderLineService
             return $this->parts->addToOrder($order, $menuItem, $line);
         }
 
+        $size = $menuItem->resolveSize(MenuItemSize::idFrom($line), $hasSoldPrice);
         $quantity = max(1, (int) ($line['quantity'] ?? 1));
         $unitPrice = $hasSoldPrice
             ? round((float) $line['unit_price'], 2)
-            : round((float) $state->price($menuItem), 2);
+            : round((float) $state->linePrice($menuItem, $size), 2);
 
         if ($unitPrice < 0) {
             throw new InvalidArgumentException('Item price cannot be negative.');
@@ -65,9 +68,11 @@ class OrderLineService
         return $order->items()->create([
             'line_type' => OrderItem::LINE_ITEM,
             'menu_item_id' => $menuItem->id,
+            'menu_item_size_id' => $size?->id,
             'package_id' => null,
             'parent_id' => null,
-            'item_name_ar' => $menuItem->name_ar,
+            'item_name_ar' => $menuItem->nameWithSize($size),
+            'size_name_ar' => $size?->name_ar,
             'unit_price' => $unitPrice,
             'quantity' => $quantity,
             'subtotal' => round($unitPrice * $quantity, 2),

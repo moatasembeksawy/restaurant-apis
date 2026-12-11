@@ -29,7 +29,7 @@ class MenuPackageController extends Controller
         $validated = $request->validated();
 
         $packages = MenuPackage::query()
-            ->with(['slots.options.menuItem', 'slots.menuItem', 'category', 'media'])
+            ->with([...MenuPackage::SLOT_RELATIONS, 'category', 'media'])
             ->when($validated['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
             ->when($validated['available_only'] ?? null, fn ($q) => $q->where('is_available', true))
             ->orderBy('sort_order')
@@ -52,7 +52,7 @@ class MenuPackageController extends Controller
     public function show(MenuPackage $package): JsonResponse
     {
         return ApiResponse::success(new MenuPackageResource(
-            $package->load(['slots.options.menuItem', 'slots.menuItem', 'category', 'media']),
+            $package->load([...MenuPackage::SLOT_RELATIONS, 'category', 'media']),
         ));
     }
 
@@ -74,7 +74,7 @@ class MenuPackageController extends Controller
         $package->update(['photo_url' => $media->getUrl()]);
 
         return ApiResponse::success(
-            new MenuPackageResource($package->fresh()->load(['slots.options.menuItem', 'category', 'media'])),
+            new MenuPackageResource($package->fresh()->load([...MenuPackage::SLOT_RELATIONS, 'category', 'media'])),
             'Photo uploaded.',
         );
     }
@@ -85,7 +85,7 @@ class MenuPackageController extends Controller
         $package->update(['photo_url' => null]);
 
         return ApiResponse::success(
-            new MenuPackageResource($package->fresh()->load(['slots.options.menuItem', 'category'])),
+            new MenuPackageResource($package->fresh()->load([...MenuPackage::SLOT_RELATIONS, 'category'])),
             'Photo removed.',
         );
     }
@@ -103,7 +103,7 @@ class MenuPackageController extends Controller
         $state = $package->is_available ? 'available' : 'unavailable';
 
         return ApiResponse::success(
-            new MenuPackageResource($package->load(['slots.options.menuItem', 'category'])),
+            new MenuPackageResource($package->load([...MenuPackage::SLOT_RELATIONS, 'category'])),
             __('Package marked as :state.', ['state' => $state]),
         );
     }

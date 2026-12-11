@@ -8,6 +8,7 @@ use App\Modules\Inventory\Stock\Models\Ingredient;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
 use App\Modules\POS\Menu\Models\MenuItemPartOption;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ class ItemPartExpansionService
     public function addToOrder(Order $order, MenuItem $menuItem, array $line): OrderItem
     {
         $menuItem->loadMissing([
+            'sizes',
             'parts.options.menuItem',
             'parts.options.ingredient',
             'parts.defaultMenuItem',
@@ -35,9 +37,10 @@ class ItemPartExpansionService
             throw new InvalidArgumentException(__('Menu item :menu_item_id is unavailable.', ['menu_item_id' => $menuItem->id]));
         }
 
+        $size = $menuItem->resolveSize(MenuItemSize::idFrom($line), $hasSoldPrice);
         $quantity = max(1, (int) ($line['quantity'] ?? 1));
         $resolved = $this->resolve($menuItem, $this->incomingSelections($line));
-        $basePrice = round((float) $this->branchMenus->forBranch((int) $order->branch_id)->price($menuItem), 2);
+        $basePrice = round((float) $this->branchMenus->forBranch((int) $order->branch_id)->linePrice($menuItem, $size), 2);
         $catalogPrice = round($basePrice + $resolved['extra_price'], 2);
         $unitPrice = array_key_exists('unit_price', $line) && $line['unit_price'] !== null
             ? round((float) $line['unit_price'], 2)
@@ -55,9 +58,11 @@ class ItemPartExpansionService
         $parent = $order->items()->create([
             'line_type' => OrderItem::LINE_ITEM,
             'menu_item_id' => $menuItem->id,
+            'menu_item_size_id' => $size?->id,
             'package_id' => null,
             'parent_id' => null,
-            'item_name_ar' => $menuItem->name_ar,
+            'item_name_ar' => $menuItem->nameWithSize($size),
+            'size_name_ar' => $size?->name_ar,
             'unit_price' => $unitPrice,
             'quantity' => $quantity,
             'subtotal' => round($unitPrice * $quantity, 2),

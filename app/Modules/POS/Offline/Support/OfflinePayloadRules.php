@@ -90,6 +90,8 @@ final class OfflinePayloadRules
             'operations.*.payload.selections' => ['nullable', 'array'],
             ...OrderLineSelectionRules::fields('operations.*.payload.items.*.selections.*.'),
             ...OrderLineSelectionRules::fields('operations.*.payload.selections.*.'),
+            ...OrderLineSelectionRules::sizes('operations.*.payload.items.*.'),
+            ...OrderLineSelectionRules::sizes('operations.*.payload.'),
         ];
 
         if ($withHubDisplayNames) {

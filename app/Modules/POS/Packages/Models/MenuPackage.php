@@ -18,6 +18,13 @@ class MenuPackage extends BaseModel implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
 
+    public const SLOT_RELATIONS = [
+        'slots.options.menuItem.sizes',
+        'slots.options.menuItemSize',
+        'slots.menuItem.sizes',
+        'slots.menuItemSize',
+    ];
+
     protected static function newFactory(): Factory
     {
         return MenuPackageFactory::new();
@@ -72,7 +79,7 @@ class MenuPackage extends BaseModel implements HasMedia
             return false;
         }
 
-        $this->loadMissing(['slots.options.menuItem', 'slots.menuItem']);
+        $this->loadMissing(self::SLOT_RELATIONS);
 
         foreach ($this->slots as $slot) {
             if (! $slot->isSatisfiable()) {

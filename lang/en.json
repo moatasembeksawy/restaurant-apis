@@ -506,5 +506,15 @@
     "Verification code sent.": "Verification code sent.",
     "Phone already verified.": "Phone already verified.",
     "Phone verified.": "Phone verified.",
-    "If that phone is registered and verified, a reset code has been sent.": "If that phone is registered and verified, a reset code has been sent."
+    "If that phone is registered and verified, a reset code has been sent.": "If that phone is registered and verified, a reset code has been sent.",
+    "Menu item :menu_item_id has no sizes.": "Menu item :menu_item_id has no sizes.",
+    "Size :size_id does not belong to menu item :menu_item_id.": "Size :size_id does not belong to menu item :menu_item_id.",
+    "Size :size_id is unavailable.": "Size :size_id is unavailable.",
+    "Each size needs an Arabic name.": "Each size needs an Arabic name.",
+    "Size name :name is duplicated.": "Size name :name is duplicated.",
+    "Size :name needs a price.": "Size :name needs a price.",
+    "A removed size is used in a package. Remove it from the package first.": "A removed size is used in a package. Remove it from the package first.",
+    "The same menu item and size is listed twice in one slot.": "The same menu item and size is listed twice in one slot.",
+    "Size does not belong to this menu item.": "Size does not belong to this menu item.",
+    "A recipe needs at least one ingredient.": "A recipe needs at least one ingredient."
 }

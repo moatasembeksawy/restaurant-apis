@@ -58,6 +58,36 @@ it('allows multiple branches on enterprise plan', function (): void {
     expect(Branch::query()->count())->toBe(2);
 });
 
+it('stores extra phone numbers on a branch', function (): void {
+    $this->tenant->update(['plan' => 'enterprise']);
+    app()->instance('tenant', $this->tenant->fresh());
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/branches', [
+            'name' => 'Alex Branch',
+            'name_ar' => 'فرع الإسكندرية',
+            'phone' => '034567890',
+            'secondary_phone' => '01001234567',
+            'complaints_phone' => '01223334455',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.phone', '034567890')
+        ->assertJsonPath('data.secondary_phone', '01001234567')
+        ->assertJsonPath('data.complaints_phone', '01223334455');
+
+    $this->withToken($this->token)
+        ->patchJson("/api/v1/branches/{$this->branch->id}", [
+            'secondary_phone' => '01112223344',
+            'complaints_phone' => '01556667788',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.secondary_phone', '01112223344')
+        ->assertJsonPath('data.complaints_phone', '01556667788');
+
+    expect($this->branch->fresh()->secondary_phone)->toBe('01112223344');
+    expect($this->branch->fresh()->complaints_phone)->toBe('01556667788');
+});
+
 it('allows a branch to override tenant tax settings', function (): void {
     $this->tenant->update(['plan' => 'enterprise', 'tax_rate' => 14, 'service_charge_rate' => 12]);
 

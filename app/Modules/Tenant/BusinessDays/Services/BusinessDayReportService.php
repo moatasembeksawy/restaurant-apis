@@ -107,6 +107,7 @@ class BusinessDayReportService
 
         return [
             'business_day_id' => $day->id,
+            'number' => (int) $day->number,
             'business_date' => $day->business_date->toDateString(),
             'branch_id' => $day->branch_id,
             'status' => $day->status,

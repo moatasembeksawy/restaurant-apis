@@ -506,5 +506,15 @@
     "Verification code sent.": "تم إرسال رمز التحقق.",
     "Phone already verified.": "تم التحقق من رقم الهاتف بالفعل.",
     "Phone verified.": "تم التحقق من رقم الهاتف.",
-    "If that phone is registered and verified, a reset code has been sent.": "إذا كان رقم الهاتف مسجلًا وتم التحقق منه، فقد تم إرسال رمز إعادة التعيين."
+    "If that phone is registered and verified, a reset code has been sent.": "إذا كان رقم الهاتف مسجلًا وتم التحقق منه، فقد تم إرسال رمز إعادة التعيين.",
+    "Menu item :menu_item_id has no sizes.": "الصنف :menu_item_id ليس له أحجام.",
+    "Size :size_id does not belong to menu item :menu_item_id.": "الحجم :size_id لا يخص الصنف :menu_item_id.",
+    "Size :size_id is unavailable.": "الحجم :size_id غير متاح.",
+    "Each size needs an Arabic name.": "يجب أن يكون لكل حجم اسم عربي.",
+    "Size name :name is duplicated.": "اسم الحجم :name مكرر.",
+    "Size :name needs a price.": "الحجم :name يحتاج إلى سعر.",
+    "A removed size is used in a package. Remove it from the package first.": "أحد الأحجام المحذوفة مستخدم في باقة. احذفه من الباقة أولًا.",
+    "The same menu item and size is listed twice in one slot.": "نفس الصنف والحجم مكرر في نفس الخانة.",
+    "Size does not belong to this menu item.": "الحجم لا يخص هذا الصنف.",
+    "A recipe needs at least one ingredient.": "الوصفة تحتاج إلى مكون واحد على الأقل."
 }

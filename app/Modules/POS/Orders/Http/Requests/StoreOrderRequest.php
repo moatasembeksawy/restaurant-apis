@@ -51,6 +51,7 @@ class StoreOrderRequest extends ApiFormRequest
             'items.*.slots.*.menu_item_ids' => ['nullable', 'array'],
             'items.*.slots.*.menu_item_ids.*' => ['integer'],
             ...OrderLineSelectionRules::fields('items.*.selections.*.'),
+            ...OrderLineSelectionRules::sizes('items.*.'),
         ];
     }
 }

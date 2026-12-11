@@ -28,6 +28,8 @@ class Branch extends Model
         'description',
         'address',
         'phone',
+        'secondary_phone',
+        'complaints_phone',
         'is_default',
         'timezone',
         'printing_mode',

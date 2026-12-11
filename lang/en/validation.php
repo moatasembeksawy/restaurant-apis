@@ -217,6 +217,8 @@ return [
         'social_links.website' => 'website',
         'email' => 'email address',
         'phone' => 'phone number',
+        'secondary_phone' => 'second phone number',
+        'complaints_phone' => 'explanations and complaints phone',
         'login' => 'email or phone',
         'password' => 'password',
         'current_password' => 'current password',

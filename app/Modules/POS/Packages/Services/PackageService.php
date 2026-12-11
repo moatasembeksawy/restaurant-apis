@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Packages\Services;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Packages\Models\MenuPackage;
 use App\Modules\POS\Packages\Models\MenuPackageSlot;
 use App\Modules\Tenant\Subscription\Services\PlanLimitService;
@@ -30,7 +31,7 @@ class PackageService
             $package = MenuPackage::create($data);
             $this->syncSlots($package, $slots);
 
-            return $package->fresh(['slots.options.menuItem', 'category']) ?? $package;
+            return $package->fresh([...MenuPackage::SLOT_RELATIONS, 'category']) ?? $package;
         });
     }
 
@@ -54,7 +55,7 @@ class PackageService
                 $this->syncSlots($package, $slots);
             }
 
-            return $package->fresh(['slots.options.menuItem', 'category']) ?? $package;
+            return $package->fresh([...MenuPackage::SLOT_RELATIONS, 'category']) ?? $package;
         });
     }
 
@@ -77,10 +78,13 @@ class PackageService
             if ($type === MenuPackageSlot::TYPE_FIXED) {
                 $menuItemId = (int) ($slotData['menu_item_id'] ?? 0);
                 $this->assertMenuItem($menuItemId);
+                $sizeId = MenuItemSize::idFrom($slotData);
+                $this->assertSize($menuItemId, $sizeId);
 
                 $package->slots()->create([
                     'type' => $type,
                     'menu_item_id' => $menuItemId,
+                    'menu_item_size_id' => $sizeId,
                     'quantity' => (int) ($slotData['quantity'] ?? 1),
                     'name_ar' => $slotData['name_ar'] ?? null,
                     'name_en' => $slotData['name_en'] ?? null,
@@ -121,12 +125,23 @@ class PackageService
                 'sort_order' => (int) ($slotData['sort_order'] ?? $index),
             ]);
 
+            $seen = [];
+
             foreach ($options as $optionIndex => $option) {
                 $menuItemId = (int) ($option['menu_item_id'] ?? 0);
                 $this->assertMenuItem($menuItemId);
+                $sizeId = MenuItemSize::idFrom($option);
+                $this->assertSize($menuItemId, $sizeId);
+
+                $key = $menuItemId.':'.($sizeId ?? '');
+                if (isset($seen[$key])) {
+                    throw new InvalidArgumentException('The same menu item and size is listed twice in one slot.');
+                }
+                $seen[$key] = true;
 
                 $slot->options()->create([
                     'menu_item_id' => $menuItemId,
+                    'menu_item_size_id' => $sizeId,
                     'extra_price' => round((float) ($option['extra_price'] ?? 0), 2),
                     'is_available' => (bool) ($option['is_available'] ?? true),
                     'sort_order' => (int) ($option['sort_order'] ?? $optionIndex),
@@ -139,6 +154,25 @@ class PackageService
     {
         if ($menuItemId < 1 || MenuItem::query()->whereKey($menuItemId)->doesntExist()) {
             throw new InvalidArgumentException('Menu item not found for package slot.');
+        }
+    }
+
+    private function assertSize(int $menuItemId, ?int $sizeId): void
+    {
+        if ($sizeId === null) {
+            return;
+        }
+
+        $belongs = MenuItemSize::query()
+            ->whereKey($sizeId)
+            ->where('menu_item_id', $menuItemId)
+            ->exists();
+
+        if (! $belongs) {
+            throw new InvalidArgumentException(__('Size :size_id does not belong to menu item :menu_item_id.', [
+                'size_id' => $sizeId,
+                'menu_item_id' => $menuItemId,
+            ]));
         }
     }
 }

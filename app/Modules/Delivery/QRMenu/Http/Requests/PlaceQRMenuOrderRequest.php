@@ -42,6 +42,7 @@ class PlaceQRMenuOrderRequest extends ApiFormRequest
             'items.*.slots.*.menu_item_ids' => ['nullable', 'array'],
             'items.*.slots.*.menu_item_ids.*' => ['integer'],
             ...OrderLineSelectionRules::fields('items.*.selections.*.'),
+            ...OrderLineSelectionRules::sizes('items.*.'),
             'customer_name' => ['nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:20', new ValidPhone],
             'notes' => ['nullable', 'string', 'max:500'],

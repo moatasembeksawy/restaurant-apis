@@ -12,7 +12,8 @@ class SyncRecipeRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'lines' => ['required', 'array', 'min:1'],
+            'menu_item_size_id' => ['nullable', 'integer'],
+            'lines' => ['present', 'array', 'min:'.($this->filled('menu_item_size_id') ? 0 : 1)],
             'lines.*.ingredient_id' => ['required', 'integer'],
             'lines.*.quantity' => ['required', 'numeric', 'min:0.0001'],
         ];

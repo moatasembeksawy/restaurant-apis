@@ -25,6 +25,9 @@ beforeEach(function (): void {
         'tenant_id' => $this->tenant->id,
         'is_default' => true,
         'description' => 'Downtown branch.',
+        'phone' => '0223456789',
+        'secondary_phone' => '01001234567',
+        'complaints_phone' => '01223334455',
     ]);
 
     $this->category = MenuCategory::factory()->create([
@@ -76,6 +79,9 @@ it('returns menu for a valid qr token', function (): void {
         ->assertJsonPath('data.restaurant.name', $this->tenant->name)
         ->assertJsonPath('data.restaurant.description', 'Nile kitchen.')
         ->assertJsonPath('data.branch.description', 'Downtown branch.')
+        ->assertJsonPath('data.branch.phone', '0223456789')
+        ->assertJsonPath('data.branch.secondary_phone', '01001234567')
+        ->assertJsonPath('data.branch.complaints_phone', '01223334455')
         ->assertJsonPath('data.table.name', $this->table->name)
         ->assertJsonStructure([
             'data' => ['source', 'menu_url', 'restaurant', 'branch', 'table', 'categories'],

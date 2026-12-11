@@ -9,6 +9,7 @@ use App\Modules\Delivery\QRMenu\QRMenuContext;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Services\OrderPlacementService;
@@ -90,13 +91,13 @@ class QRMenuService
             ->with([
                 'media',
                 'availableItems' => fn ($q) => $q->orderBy('sort_order')->with([
+                    'sizes',
                     'parts.options.menuItem',
                     'parts.options.ingredient',
                     'parts.defaultMenuItem',
                     'parts.ingredient',
                 ]),
-                'availablePackages.slots.options.menuItem',
-                'availablePackages.slots.menuItem',
+                ...array_map(fn (string $relation): string => "availablePackages.{$relation}", MenuPackage::SLOT_RELATIONS),
             ])
             ->get()
             ->filter(fn (MenuCategory $cat): bool => $state->categoryVisible($cat))
@@ -125,6 +126,15 @@ class QRMenuService
                             'price' => $state->price($item),
                             'photo_url' => $item->photo_url,
                             'preparation_time' => $item->preparation_time,
+                            'sizes' => $item->sizes
+                                ->filter(fn (MenuItemSize $size): bool => $size->is_available)
+                                ->map(fn (MenuItemSize $size): array => [
+                                    'id' => $size->id,
+                                    'name_ar' => $size->name_ar,
+                                    'name_en' => $size->name_en,
+                                    'price' => $state->sizePrice($item, $size),
+                                    'is_default' => $size->is_default,
+                                ])->values()->all(),
                             'parts' => $this->serializeParts($item),
                         ])->values()->all(),
                     'packages' => $packages,
@@ -153,6 +163,8 @@ class QRMenuService
                 'description' => $branch->description,
                 'address' => $branch->address,
                 'phone' => $branch->phone,
+                'secondary_phone' => $branch->secondary_phone,
+                'complaints_phone' => $branch->complaints_phone,
             ],
             'table' => $table ? [
                 'id' => $table->id,
@@ -312,14 +324,17 @@ class QRMenuService
                     'min_select' => $slot->min_select,
                     'max_select' => $slot->max_select,
                     'menu_item_id' => $slot->menu_item_id,
+                    'menu_item_size_id' => $slot->menu_item_size_id,
                     'menu_item' => $slot->menuItem ? [
                         'id' => $slot->menuItem->id,
-                        'name_ar' => $slot->menuItem->name_ar,
+                        'name_ar' => $slot->menuItem->nameWithSize($slot->menuItemSize),
                         'price' => $slot->menuItem->price,
                     ] : null,
                     'options' => $slot->options->map(fn ($option) => [
+                        'id' => $option->id,
                         'menu_item_id' => $option->menu_item_id,
-                        'name_ar' => $option->menuItem?->name_ar,
+                        'menu_item_size_id' => $option->menu_item_size_id,
+                        'name_ar' => $option->menuItem?->nameWithSize($option->menuItemSize),
                         'extra_price' => $option->extra_price,
                         'is_available' => $option->isSellable(),
                     ])->values()->all(),

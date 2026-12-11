@@ -42,6 +42,8 @@ class TenantSeeder extends Seeder
                 'description' => 'الفرع الرئيسي في وسط القاهرة.',
                 'address' => '5 Tahrir Square, Cairo',
                 'phone' => '+20222345678',
+                'secondary_phone' => '01001234567',
+                'complaints_phone' => '01112223344',
                 'timezone' => 'Africa/Cairo',
                 'is_active' => true,
             ],

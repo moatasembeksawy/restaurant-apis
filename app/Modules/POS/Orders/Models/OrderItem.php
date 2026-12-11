@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Orders\Models;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Packages\Models\MenuPackage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,9 +28,11 @@ class OrderItem extends Model
         'order_id',
         'line_type',
         'menu_item_id',
+        'menu_item_size_id',
         'package_id',
         'parent_id',
         'item_name_ar',
+        'size_name_ar',
         'unit_price',
         'quantity',
         'subtotal',
@@ -81,6 +84,12 @@ class OrderItem extends Model
     public function menuItem(): BelongsTo
     {
         return $this->belongsTo(MenuItem::class);
+    }
+
+    /** @return BelongsTo<MenuItemSize, $this> */
+    public function menuItemSize(): BelongsTo
+    {
+        return $this->belongsTo(MenuItemSize::class);
     }
 
     /** @return BelongsTo<MenuPackage, $this> */

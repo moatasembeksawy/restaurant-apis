@@ -22,6 +22,7 @@ class BusinessDay extends BaseModel
     protected $fillable = [
         'tenant_id',
         'branch_id',
+        'number',
         'opened_by_id',
         'closed_by_id',
         'business_date',
@@ -43,7 +44,8 @@ class BusinessDay extends BaseModel
      *     closed_at: 'datetime',
      *     opening_stock: 'array',
      *     closing_summary: 'array',
-     *     next_order_number: 'integer'
+     *     next_order_number: 'integer',
+     *     number: 'integer'
      * }
      */
     protected function casts(): array
@@ -55,6 +57,7 @@ class BusinessDay extends BaseModel
             'opening_stock' => 'array',
             'closing_summary' => 'array',
             'next_order_number' => 'integer',
+            'number' => 'integer',
         ];
     }
 

@@ -10,6 +10,7 @@ use App\Modules\Delivery\WhatsApp\Jobs\SendWhatsAppNotificationJob;
 use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\POS\Billing\Services\PaymentSettlementService;
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Offline\Models\OfflineSyncOperation;
 use App\Modules\POS\Offline\Support\OfflineOperations;
 use App\Modules\POS\Orders\Events\OrderItemAdded;
@@ -534,18 +535,23 @@ class OfflineOrderSyncService
                 continue;
             }
 
-            $menuItem = MenuItem::query()->find((int) $item['menu_item_id']);
+            $menuItem = MenuItem::query()->with('sizes')->find((int) $item['menu_item_id']);
 
             if (! $menuItem instanceof MenuItem) {
                 continue;
             }
 
-            if (round((float) $item['unit_price'], 2) !== round((float) $menuItem->price, 2)) {
+            $sizeId = MenuItemSize::idFrom($item);
+            $size = $sizeId !== null ? $menuItem->sizes->firstWhere('id', $sizeId) : null;
+            $currentPrice = round((float) ($size->price ?? $menuItem->price), 2);
+
+            if (round((float) $item['unit_price'], 2) !== $currentPrice) {
                 $warnings[] = [
                     'code' => 'PRICE_CHANGED',
                     'menu_item_id' => $menuItem->id,
+                    'menu_item_size_id' => $size?->id,
                     'sold_price' => round((float) $item['unit_price'], 2),
-                    'current_price' => round((float) $menuItem->price, 2),
+                    'current_price' => $currentPrice,
                 ];
             }
         }

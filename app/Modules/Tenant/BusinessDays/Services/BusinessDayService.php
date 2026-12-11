@@ -13,8 +13,10 @@ use App\Modules\Inventory\Stock\Services\StockService;
 use App\Modules\Inventory\Stock\Services\StockTransferService;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
 use App\Modules\Tenant\Models\Branch;
+use App\Modules\Tenant\Models\Tenant;
 use App\Shared\Support\Audit\AuditLogger;
 use App\Shared\Support\Authorization\BranchAccess;
+use App\Shared\Support\Scopes\TenantScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -58,7 +60,8 @@ class BusinessDayService
         }
 
         return DB::transaction(function () use ($branchId, $user, $notes): BusinessDay {
-            Branch::query()->lockForUpdate()->findOrFail($branchId);
+            $branch = Branch::query()->lockForUpdate()->findOrFail($branchId);
+            Tenant::query()->whereKey($branch->tenant_id)->lockForUpdate()->first();
 
             $existing = BusinessDay::query()
                 ->where('branch_id', $branchId)
@@ -70,7 +73,9 @@ class BusinessDayService
             }
 
             $day = BusinessDay::create([
+                'tenant_id' => $branch->tenant_id,
                 'branch_id' => $branchId,
+                'number' => $this->nextNumber((int) $branch->tenant_id),
                 'opened_by_id' => $user?->id,
                 'business_date' => now()->toDateString(),
                 'status' => BusinessDay::STATUS_OPEN,
@@ -265,7 +270,7 @@ class BusinessDayService
             toBranchId: $destinationId,
             items: $lines,
             user: $user,
-            notes: $notes ?? "Return from business day #{$day->id}",
+            notes: $notes ?? "Return from business day #{$day->number}",
         );
 
         return $this->transfers->send($this->transfers->prepare($transfer, $user), $user);
@@ -305,5 +310,16 @@ class BusinessDayService
     private function activeKey(int $branchId): string
     {
         return app('tenant')->id.':'.$branchId;
+    }
+
+    private function nextNumber(int $tenantId): int
+    {
+        $latest = BusinessDay::query()
+            ->withoutGlobalScope(TenantScope::class)
+            ->where('tenant_id', $tenantId)
+            ->lockForUpdate()
+            ->max('number');
+
+        return ((int) $latest) + 1;
     }
 }

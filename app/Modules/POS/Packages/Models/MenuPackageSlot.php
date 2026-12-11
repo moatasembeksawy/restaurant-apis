@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Packages\Models;
 
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +20,7 @@ class MenuPackageSlot extends Model
         'package_id',
         'type',
         'menu_item_id',
+        'menu_item_size_id',
         'quantity',
         'name_ar',
         'name_en',
@@ -39,6 +41,12 @@ class MenuPackageSlot extends Model
         return $this->belongsTo(MenuItem::class, 'menu_item_id');
     }
 
+    /** @return BelongsTo<MenuItemSize, $this> */
+    public function menuItemSize(): BelongsTo
+    {
+        return $this->belongsTo(MenuItemSize::class, 'menu_item_size_id');
+    }
+
     /** @return HasMany<MenuPackageSlotOption, $this> */
     public function options(): HasMany
     {
@@ -53,7 +61,8 @@ class MenuPackageSlot extends Model
     public function isSatisfiable(): bool
     {
         if ($this->isFixed()) {
-            return $this->menuItem?->is_available === true;
+            return $this->menuItem?->is_available === true
+                && ($this->menu_item_size_id === null || $this->menuItemSize?->is_available === true);
         }
 
         $available = $this->options

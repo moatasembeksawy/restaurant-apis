@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Recipes\Models;
 
 use App\Modules\Inventory\Stock\Models\Ingredient;
 use App\Modules\POS\Menu\Models\MenuItem;
+use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Shared\Domain\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,7 @@ class Recipe extends BaseModel
     protected $fillable = [
         'tenant_id',
         'menu_item_id',
+        'menu_item_size_id',
         'ingredient_id',
         'quantity',
     ];
@@ -27,6 +29,12 @@ class Recipe extends BaseModel
     public function menuItem(): BelongsTo
     {
         return $this->belongsTo(MenuItem::class);
+    }
+
+    /** @return BelongsTo<MenuItemSize, $this> */
+    public function menuItemSize(): BelongsTo
+    {
+        return $this->belongsTo(MenuItemSize::class);
     }
 
     /** @return BelongsTo<Ingredient, $this> */

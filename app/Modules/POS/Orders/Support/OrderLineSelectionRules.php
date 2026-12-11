@@ -20,6 +20,21 @@ final class OrderLineSelectionRules
             $prefix.'quantity' => ['nullable', 'numeric', 'min:0.0001'],
             $prefix.'weight' => ['nullable', 'numeric', 'min:0.0001'],
             $prefix.'grams' => ['nullable', 'numeric', 'min:0.0001'],
+            $prefix.'menu_item_size_id' => ['nullable', 'integer'],
+        ];
+    }
+
+    /**
+     * The chosen size of the line's menu item, and of package slot picks.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sizes(string $linePrefix = ''): array
+    {
+        return [
+            $linePrefix.'menu_item_size_id' => ['nullable', 'integer'],
+            $linePrefix.'package_selections.*.menu_item_size_id' => ['nullable', 'integer'],
+            $linePrefix.'slots.*.menu_item_size_id' => ['nullable', 'integer'],
         ];
     }
 }

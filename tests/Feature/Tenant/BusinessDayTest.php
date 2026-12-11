@@ -79,6 +79,7 @@ it('opens a business day and snapshots remaining ingredients', function (): void
         ->assertJsonPath('data.status', 'open')
         ->assertJsonPath('data.is_open', true)
         ->assertJsonPath('data.branch_id', $this->branch->id)
+        ->assertJsonPath('data.number', 1)
         ->assertJsonPath('data.next_order_number', 1);
 
     $dayId = $response->json('data.id');
@@ -178,6 +179,7 @@ it('attaches shifts and restarts daily order numbers after close', function (): 
     $nextDay = $this->withToken($this->managerToken)
         ->postJson('/api/v1/business-days/open', ['branch_id' => $this->branch->id])
         ->assertCreated()
+        ->assertJsonPath('data.number', 2)
         ->assertJsonPath('data.next_order_number', 1);
 
     $this->withToken($this->cashierToken)
@@ -261,6 +263,43 @@ it('returns remaining stock to the main warehouse', function (): void {
     expect((float) $report->json('data.inventory.returned.0.quantity'))->toBe(9.0);
     expect((float) $report->json('data.inventory.ledger.0.returned'))->toBe(9.0);
     expect((float) $report->json('data.inventory.ledger.0.remaining'))->toBe(0.0);
+});
+
+it('starts business day numbers at 1 for each tenant', function (): void {
+    $firstDayId = $this->withToken($this->managerToken)
+        ->postJson('/api/v1/business-days/open', ['branch_id' => $this->branch->id])
+        ->assertCreated()
+        ->assertJsonPath('data.number', 1)
+        ->json('data.id');
+
+    $this->withToken($this->managerToken)
+        ->postJson("/api/v1/business-days/{$firstDayId}/close")
+        ->assertOk();
+
+    $this->withToken($this->managerToken)
+        ->postJson('/api/v1/business-days/open', ['branch_id' => $this->branch->id])
+        ->assertCreated()
+        ->assertJsonPath('data.number', 2);
+
+    $otherTenant = Tenant::factory()->create(['plan' => 'enterprise', 'status' => 'active']);
+    app()->instance('tenant', $otherTenant);
+    $otherBranch = Branch::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'is_default' => true,
+    ]);
+    $otherManager = User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'role' => 'manager',
+        'is_active' => true,
+    ]);
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($otherManager->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/business-days/open', ['branch_id' => $otherBranch->id])
+        ->assertCreated()
+        ->assertJsonPath('data.number', 1);
 });
 
 it('rejects a second open day and waste after close', function (): void {

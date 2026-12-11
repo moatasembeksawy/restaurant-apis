@@ -24,6 +24,7 @@ class UpdateMenuItemRequest extends ApiFormRequest
             'preparation_time' => ['sometimes', 'integer', 'min:1'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
             'category_id' => ['sometimes', 'integer'],
+            ...MenuItemSizeRules::rules(),
             'parts' => ['sometimes', 'array'],
             'parts.*.type' => ['required', 'in:fixed,choice,swap,weight'],
             'parts.*.name_ar' => ['nullable', 'string', 'max:150'],
