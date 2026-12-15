@@ -16,7 +16,7 @@ use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use App\Shared\Support\Audit\AuditLogger;
 use App\Shared\Support\Authorization\BranchAccess;
-use App\Shared\Support\Scopes\TenantScope;
+use App\Shared\Support\Tenant\TenantSequence;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -314,12 +314,6 @@ class BusinessDayService
 
     private function nextNumber(int $tenantId): int
     {
-        $latest = BusinessDay::query()
-            ->withoutGlobalScope(TenantScope::class)
-            ->where('tenant_id', $tenantId)
-            ->lockForUpdate()
-            ->max('number');
-
-        return ((int) $latest) + 1;
+        return TenantSequence::next(BusinessDay::class, $tenantId);
     }
 }

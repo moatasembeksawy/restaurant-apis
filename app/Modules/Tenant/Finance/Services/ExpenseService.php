@@ -47,11 +47,12 @@ class ExpenseService
             throw new InvalidArgumentException('Cash expenses require an active shift.');
         }
 
-        $expense = Expense::create([
+        $expense = DB::transaction(fn (): Expense => Expense::create([
             ...$data,
+            'tenant_id' => $user->tenant_id,
             'created_by' => $user->id,
             'status' => 'pending',
-        ]);
+        ]));
 
         AuditLogger::log('expense.created', $expense, [
             'amount' => $expense->amount,

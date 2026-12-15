@@ -7,13 +7,17 @@ namespace App\Modules\Inventory\Stock\Models;
 use App\Models\User;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StockCount extends BaseModel
 {
+    use AssignsTenantNumber;
+
     protected $fillable = [
         'tenant_id',
+        'number',
         'branch_id',
         'user_id',
         'status',
@@ -24,6 +28,7 @@ class StockCount extends BaseModel
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'completed_at' => 'datetime',
         ];
     }

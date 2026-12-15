@@ -7,13 +7,17 @@ namespace App\Modules\Inventory\Suppliers\Models;
 use App\Models\User;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseOrder extends BaseModel
 {
+    use AssignsTenantNumber;
+
     protected $fillable = [
         'tenant_id',
+        'number',
         'branch_id',
         'supplier_id',
         'created_by',
@@ -31,6 +35,7 @@ class PurchaseOrder extends BaseModel
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'total' => 'decimal:2',
             'received_total' => 'decimal:2',
             'ordered_at' => 'datetime',

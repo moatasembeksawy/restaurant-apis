@@ -23,12 +23,13 @@ class StockCountService
 
     public function start(Branch $branch, User $user, ?string $notes = null): StockCount
     {
-        $count = StockCount::create([
+        $count = DB::transaction(fn (): StockCount => StockCount::create([
+            'tenant_id' => $branch->tenant_id,
             'branch_id' => $branch->id,
             'user_id' => $user->id,
             'status' => 'draft',
             'notes' => $notes,
-        ]);
+        ]));
 
         AuditLogger::log('inventory.stock_count.started', $count, [
             'branch_id' => $branch->id,
@@ -100,7 +101,7 @@ class StockCountService
                         user: $user,
                         reference: $count,
                         branchId: $count->branch_id,
-                        notes: "Stock count #{$count->id} reconciliation",
+                        notes: "Stock count #{$count->number} reconciliation",
                         adjustmentDirection: 'in',
                     );
                 } elseif ($diff < 0) {
@@ -111,7 +112,7 @@ class StockCountService
                         user: $user,
                         reference: $count,
                         branchId: $count->branch_id,
-                        notes: "Stock count #{$count->id} reconciliation",
+                        notes: "Stock count #{$count->number} reconciliation",
                         adjustmentDirection: 'out',
                     );
                 }
@@ -156,6 +157,7 @@ class StockCountService
 
         return [
             'id' => $count->id,
+            'number' => (int) $count->number,
             'branch_id' => $count->branch_id,
             'branch' => $count->branch ? [
                 'id' => $count->branch->id,

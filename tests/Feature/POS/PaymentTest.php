@@ -90,6 +90,7 @@ it('settles payment without sending to eta when tenant credentials are missing',
 
     $response->assertOk()
         ->assertJsonPath('data.payment.method', 'cash')
+        ->assertJsonPath('data.invoice.number', 1)
         ->assertJsonPath('data.invoice.eta_status', 'skipped')
         ->assertJsonPath('data.change_due', 50);
 

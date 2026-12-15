@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Billing\Models;
 
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use App\Shared\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Invoice extends Model
 {
-    use BelongsToTenant;
+    use AssignsTenantNumber, BelongsToTenant;
 
     protected $fillable = [
         'tenant_id',
+        'number',
         'payment_id',
         'eta_uuid',
         'eta_qr_url',
@@ -27,6 +29,7 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'eta_response' => 'array',
             'submitted_at' => 'datetime',
         ];

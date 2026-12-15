@@ -153,6 +153,7 @@ class PaymentSettlementService
             );
 
             $invoice = Invoice::create([
+                'tenant_id' => $tenant->id,
                 'payment_id' => $payment->id,
                 'eta_status' => 'pending',
             ]);

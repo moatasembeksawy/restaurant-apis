@@ -417,7 +417,7 @@ class StockService
                     unitCost: $unitCost,
                     reference: $purchaseOrder,
                     branchId: $purchaseOrder->branch_id,
-                    notes: "PO #{$purchaseOrder->id}",
+                    notes: "PO #{$purchaseOrder->number}",
                 );
             }
 

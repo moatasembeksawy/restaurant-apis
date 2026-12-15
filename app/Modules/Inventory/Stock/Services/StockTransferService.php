@@ -75,7 +75,7 @@ class StockTransferService
         BranchAccess::assertCanAccess($user, $toBranchId);
         $this->assertUniqueIngredients($items);
 
-        return DB::transaction(function () use ($fromBranchId, $toBranchId, $items, $user, $notes): StockTransfer {
+        return DB::transaction(function () use ($tenant, $fromBranchId, $toBranchId, $items, $user, $notes): StockTransfer {
             foreach ($items as $line) {
                 $quantity = round((float) $line['quantity'], 4);
 
@@ -91,6 +91,7 @@ class StockTransferService
             }
 
             $transfer = StockTransfer::create([
+                'tenant_id' => $tenant->id,
                 'from_branch_id' => $fromBranchId,
                 'to_branch_id' => $toBranchId,
                 'user_id' => $user->id,
@@ -372,7 +373,7 @@ class StockTransferService
                 quantity: $sentQty,
                 user: $user,
                 unitCost: $item->unit_cost !== null ? (float) $item->unit_cost : null,
-                notes: $reason ?? "Restaurant rejected transfer #{$transfer->id}",
+                notes: $reason ?? "Restaurant rejected transfer #{$transfer->number}",
                 transfer: $transfer,
                 branchId: (int) $transfer->from_branch_id,
             );

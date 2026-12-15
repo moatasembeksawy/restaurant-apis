@@ -7,11 +7,14 @@ namespace App\Modules\Inventory\Stock\Models;
 use App\Models\User;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StockTransfer extends BaseModel
 {
+    use AssignsTenantNumber;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_PREPARING = 'preparing';
@@ -33,6 +36,7 @@ class StockTransfer extends BaseModel
 
     protected $fillable = [
         'tenant_id',
+        'number',
         'from_branch_id',
         'to_branch_id',
         'user_id',
@@ -52,6 +56,7 @@ class StockTransfer extends BaseModel
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'prepared_at' => 'datetime',
             'sent_at' => 'datetime',
             'received_at' => 'datetime',

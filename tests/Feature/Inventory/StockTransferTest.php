@@ -90,6 +90,7 @@ it('creates an issue voucher without moving stock', function (): void {
             'quantity' => 4,
         ])
         ->assertCreated()
+        ->assertJsonPath('data.number', 1)
         ->assertJsonPath('data.status', 'pending')
         ->assertJsonPath('data.user_id', $this->manager->id)
         ->assertJsonPath('data.items.0.ingredient_id', $this->source->ingredient_id)

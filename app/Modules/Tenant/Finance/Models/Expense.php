@@ -8,16 +8,20 @@ use App\Models\User;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Staff\Models\StaffShift;
 use App\Shared\Domain\Models\BaseModel;
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends BaseModel
 {
+    use AssignsTenantNumber;
+
     public const PAYMENT_METHODS = ['cash', 'card', 'bank_transfer', 'wallet'];
 
     public const STATUSES = ['pending', 'approved', 'voided'];
 
     protected $fillable = [
         'tenant_id',
+        'number',
         'branch_id',
         'expense_category_id',
         'staff_shift_id',
@@ -40,6 +44,7 @@ class Expense extends BaseModel
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'amount' => 'decimal:2',
             'expense_date' => 'date',
             'approved_at' => 'datetime',

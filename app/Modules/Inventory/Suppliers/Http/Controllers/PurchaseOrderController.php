@@ -52,6 +52,7 @@ class PurchaseOrderController extends Controller
 
         $po = DB::transaction(function () use ($validated, $request) {
             $po = PurchaseOrder::create([
+                'tenant_id' => $request->user()->tenant_id,
                 'branch_id' => $validated['branch_id'],
                 'supplier_id' => $validated['supplier_id'],
                 'created_by' => $request->user()->id,

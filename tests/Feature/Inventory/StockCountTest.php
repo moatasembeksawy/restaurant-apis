@@ -37,7 +37,8 @@ it('starts a stock count session', function (): void {
             'notes' => 'Monthly count',
         ])
         ->assertCreated()
-        ->assertJsonPath('data.status', 'draft');
+        ->assertJsonPath('data.status', 'draft')
+        ->assertJsonPath('data.number', 1);
 
     expect(StockCount::query()->count())->toBe(1);
 });

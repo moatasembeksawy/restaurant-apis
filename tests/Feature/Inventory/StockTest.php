@@ -126,8 +126,10 @@ it('checks a received purchase order before completing it into stock', function 
             ],
         ]);
 
-    $response->assertCreated();
+    $response->assertCreated()
+        ->assertJsonPath('data.number', 1);
     $poId = $response->json('data.id');
+    $poNumber = $response->json('data.number');
     $itemId = $response->json('data.items.0.id');
 
     $printResponse = $this->withToken($managerToken)
@@ -137,7 +139,7 @@ it('checks a received purchase order before completing it into stock', function 
 
     expect(base64_decode($printResponse->json('data.bytes'), true))
         ->toContain('PURCHASE ORDER')
-        ->toContain("PO #{$poId}");
+        ->toContain("PO #{$poNumber}");
 
     $receivedItems = [
         [

@@ -106,6 +106,7 @@ it('turns an approved cash expense into a shift paid out', function (): void {
         'description' => 'Kitchen gas refill',
         'expense_date' => now()->toDateString(),
     ])->assertCreated()
+        ->assertJsonPath('data.number', 1)
         ->assertJsonPath('data.status', 'pending')
         ->json('data.id');
 

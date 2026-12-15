@@ -186,7 +186,7 @@ class EscPosBuilder
     public function buildPurchaseOrder(PurchaseOrder $purchaseOrder): string
     {
         $this->reset()->alignCenter()->bold()->text('PURCHASE ORDER')->bold(false)
-            ->text('PO #'.$purchaseOrder->id)
+            ->text('PO #'.$purchaseOrder->number)
             ->text($purchaseOrder->branch->name_ar)
             ->separator()->alignLeft()
             ->text('Supplier: '.$purchaseOrder->supplier->name)
