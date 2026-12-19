@@ -19,6 +19,7 @@ return new class extends Migration
         Role::query()
             ->where('guard_name', 'web')
             ->whereIn('name', ['owner', 'manager'])
+            ->with('permissions')
             ->get()
             ->each(fn (Role $role) => $role->givePermissionTo($manage));
 
