@@ -68,6 +68,9 @@ class RolesAndPermissionsSeeder extends Seeder
             // Subscription
             'subscription.view', 'subscription.manage', 'subscription.cancel',
 
+            // Caller-ID devices
+            'telephony.manage',
+
             // Frontend pages
             ...PageCatalog::permissionNames(),
         ];
@@ -101,6 +104,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'users.view',
                 'subscription.view', 'subscription.manage',
                 'suppliers.manage',
+                'telephony.manage',
             ]);
 
         Role::firstOrCreate(['name' => 'cashier', 'guard_name' => 'web'])

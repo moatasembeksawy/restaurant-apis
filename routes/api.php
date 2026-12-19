@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Delivery\Aggregators\Http\Controllers\AggregatorWebhookController;
 use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuController;
 use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuThemeFileController;
+use App\Modules\Delivery\Telephony\Http\Controllers\IncomingCallController;
 use App\Modules\Delivery\WhatsApp\Http\Controllers\WhatsAppWebhookController;
 use App\Modules\POS\Offline\Http\Controllers\LocalHubController;
 use App\Modules\Tenant\Http\Controllers\FawryWebhookController;
@@ -58,6 +59,10 @@ Route::prefix('v1')->group(function (): void {
             Route::post('cloud-sync', [LocalHubController::class, 'cloudSync']);
         });
     });
+
+    // ── Caller-ID devices (branch-scoped device token, no staff login) ─────────
+    Route::post('telephony/incoming-call', [IncomingCallController::class, 'store'])
+        ->middleware(['telephony.device', 'feature:customers', 'throttle:120,1']);
 
     // ── Public routes (no auth — QR menus, webhook receivers) ─────────────────
     Route::prefix('qr')->group(function (): void {

@@ -24,6 +24,7 @@ return [
         'users' => 'Users and roles',
         'branches' => 'Branches',
         'subscription' => 'Subscription',
+        'telephony' => 'Caller ID',
         'pages' => 'Pages',
     ],
 
@@ -115,6 +116,9 @@ return [
             'view' => 'View subscription',
             'manage' => 'Change subscription plan',
             'cancel' => 'Cancel subscription',
+        ],
+        'telephony' => [
+            'manage' => 'Manage caller-ID devices',
         ],
         'pages' => [
             'cashier_pos' => 'Cashier screen',

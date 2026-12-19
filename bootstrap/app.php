@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tenant\Subscription\Exceptions\PlanLimitExceededException;
 use App\Shared\Support\Authorization\BranchAccessDeniedException;
 use App\Shared\Support\Http\Middleware\AuthenticatePosHub;
+use App\Shared\Support\Http\Middleware\AuthenticateTelephonyDevice;
 use App\Shared\Support\Http\Middleware\EnsureBranchAccess;
 use App\Shared\Support\Http\Middleware\EnsureEmailVerified;
 use App\Shared\Support\Http\Middleware\EnsurePermission;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'branch.access' => EnsureBranchAccess::class,
             'hub.enabled' => EnsurePosHubEnabled::class,
             'hub.token' => AuthenticatePosHub::class,
+            'telephony.device' => AuthenticateTelephonyDevice::class,
         ]);
 
         $middleware->appendToPriorityList(SubstituteBindings::class, EnsureBranchAccess::class);

@@ -6,6 +6,8 @@ use App\Modules\Delivery\Customers\Http\Controllers\CustomerAddressController;
 use App\Modules\Delivery\Customers\Http\Controllers\CustomerController;
 use App\Modules\Delivery\QRMenu\Http\Controllers\QRMenuThemeController;
 use App\Modules\Delivery\Riders\Http\Controllers\RiderController;
+use App\Modules\Delivery\Telephony\Http\Controllers\CallLogController;
+use App\Modules\Delivery\Telephony\Http\Controllers\TelephonyDeviceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('feature:qr_menu')->get('qr-menu-themes', [QRMenuThemeController::class, 'index']);
@@ -20,6 +22,14 @@ Route::middleware('feature:customers')->group(function (): void {
     Route::post('customers/{customer}/addresses', [CustomerAddressController::class, 'store']);
     Route::patch('customers/{customer}/addresses/{address}', [CustomerAddressController::class, 'update']);
     Route::delete('customers/{customer}/addresses/{address}', [CustomerAddressController::class, 'destroy']);
+
+    Route::get('telephony/calls', [CallLogController::class, 'index'])->middleware('permission:orders.view');
+
+    Route::middleware('permission:telephony.manage')->group(function (): void {
+        Route::get('telephony/devices', [TelephonyDeviceController::class, 'index']);
+        Route::post('telephony/devices', [TelephonyDeviceController::class, 'store']);
+        Route::delete('telephony/devices/{device}', [TelephonyDeviceController::class, 'destroy']);
+    });
 });
 
 Route::middleware('feature:riders')->group(function (): void {

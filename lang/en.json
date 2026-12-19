@@ -516,5 +516,9 @@
     "A removed size is used in a package. Remove it from the package first.": "A removed size is used in a package. Remove it from the package first.",
     "The same menu item and size is listed twice in one slot.": "The same menu item and size is listed twice in one slot.",
     "Size does not belong to this menu item.": "Size does not belong to this menu item.",
-    "A recipe needs at least one ingredient.": "A recipe needs at least one ingredient."
+    "A recipe needs at least one ingredient.": "A recipe needs at least one ingredient.",
+    "Invalid telephony device token.": "Invalid telephony device token.",
+    "Call received.": "Call received.",
+    "Caller-ID device registered. Store the token on the device; it is shown only once.": "Caller-ID device registered. Store the token on the device; it is shown only once.",
+    "Caller-ID device removed.": "Caller-ID device removed."
 }

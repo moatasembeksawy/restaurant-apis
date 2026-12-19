@@ -516,5 +516,9 @@
     "A removed size is used in a package. Remove it from the package first.": "أحد الأحجام المحذوفة مستخدم في باقة. احذفه من الباقة أولًا.",
     "The same menu item and size is listed twice in one slot.": "نفس الصنف والحجم مكرر في نفس الخانة.",
     "Size does not belong to this menu item.": "الحجم لا يخص هذا الصنف.",
-    "A recipe needs at least one ingredient.": "الوصفة تحتاج إلى مكون واحد على الأقل."
+    "A recipe needs at least one ingredient.": "الوصفة تحتاج إلى مكون واحد على الأقل.",
+    "Invalid telephony device token.": "رمز جهاز إظهار رقم المتصل غير صالح.",
+    "Call received.": "تم استلام المكالمة.",
+    "Caller-ID device registered. Store the token on the device; it is shown only once.": "تم تسجيل جهاز إظهار رقم المتصل. احفظ الرمز على الجهاز؛ إذ يظهر مرة واحدة فقط.",
+    "Caller-ID device removed.": "تم حذف جهاز إظهار رقم المتصل."
 }
