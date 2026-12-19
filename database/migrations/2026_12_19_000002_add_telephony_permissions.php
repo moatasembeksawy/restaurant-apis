@@ -15,13 +15,12 @@ return new class extends Migration
 
         $manage = Permission::firstOrCreate(['name' => 'telephony.manage', 'guard_name' => 'web']);
 
-        foreach (['owner', 'manager'] as $role) {
-            Role::query()
-                ->where('name', $role)
-                ->where('guard_name', 'web')
-                ->first()
-                ?->givePermissionTo($manage);
-        }
+        // Includes tenant-customized copies of these roles, which predate this permission.
+        Role::query()
+            ->where('guard_name', 'web')
+            ->whereIn('name', ['owner', 'manager'])
+            ->get()
+            ->each(fn (Role $role) => $role->givePermissionTo($manage));
 
         $this->forgetPermissionCache();
     }
