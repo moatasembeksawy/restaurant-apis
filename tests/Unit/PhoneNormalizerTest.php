@@ -14,6 +14,11 @@ it('normalizes Egyptian mobiles to E.164', function (string $input): void {
     '1001234567',
     '010 0123-4567',
     '(010) 0123 4567',
+    '+2001001234567',
+    '002001001234567',
+    '٠١٠٠١٢٣٤٥٦٧',
+    '+٢٠١٠٠١٢٣٤٥٦٧',
+    '۰۱۰۰۱۲۳۴۵۶۷',
 ]);
 
 it('normalizes local landlines and foreign numbers', function (string $input, string $expected): void {
@@ -21,6 +26,8 @@ it('normalizes local landlines and foreign numbers', function (string $input, st
 })->with([
     ['0222345678', '+20222345678'],
     ['+20222345678', '+20222345678'],
+    ['+200222345678', '+20222345678'],
+    ['٠٢٢٢٣٤٥٦٧٨', '+20222345678'],
     ['+447911123456', '+447911123456'],
     ['00447911123456', '+447911123456'],
 ]);

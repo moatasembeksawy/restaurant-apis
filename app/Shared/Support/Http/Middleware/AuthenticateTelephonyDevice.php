@@ -11,6 +11,7 @@ use App\Shared\Support\Http\Resources\ApiResponse;
 use App\Shared\Support\Scopes\TenantScope;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -34,6 +35,8 @@ class AuthenticateTelephonyDevice
         $tenant = $device ? Tenant::query()->find($device->tenant_id) : null;
 
         if (! $device || ! $tenant) {
+            Log::warning('Telephony: invalid device token', ['ip' => $request->ip(), 'has_token' => $token !== '']);
+
             return ApiResponse::error('Invalid telephony device token.', 'TELEPHONY_UNAUTHENTICATED', 401);
         }
 

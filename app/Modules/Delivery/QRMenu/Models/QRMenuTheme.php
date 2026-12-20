@@ -26,6 +26,7 @@ class QRMenuTheme extends Model
         ];
     }
 
+    /** @return HasMany<QRMenuThemeFile, $this> */
     public function files(): HasMany
     {
         return $this->hasMany(QRMenuThemeFile::class, 'qr_menu_theme_id')->orderBy('sort_order')->orderBy('id');

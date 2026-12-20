@@ -164,6 +164,7 @@ class TenantManagementService
 
         if (isset($data['subdomain']) && $data['subdomain'] !== $tenant->subdomain) {
             $subdomain = strtolower($data['subdomain']);
+            $this->onboarding->validateSubdomain($subdomain);
 
             if (Tenant::query()->where('subdomain', $subdomain)->where('id', '!=', $tenant->id)->exists()) {
                 throw new InvalidArgumentException('This subdomain is already taken.');

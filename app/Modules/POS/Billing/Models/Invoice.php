@@ -9,6 +9,9 @@ use App\Shared\Support\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $number
+ */
 class Invoice extends Model
 {
     use AssignsTenantNumber, BelongsToTenant;

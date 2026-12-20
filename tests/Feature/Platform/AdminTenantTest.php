@@ -111,6 +111,15 @@ it('updates tenant social links from the admin panel', function (): void {
         ->assertJsonPath('data.social_links.instagram', null);
 });
 
+it('rejects a reserved subdomain when admin updates a tenant', function (): void {
+    $this->withToken($this->token)
+        ->patchJson("/api/v1/admin/tenants/{$this->tenant->id}", ['subdomain' => 'www'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.0.code', 'TENANT_UPDATE_FAILED');
+
+    expect($this->tenant->fresh()->subdomain)->toBe('cairo-bistro');
+});
+
 it('updates tenant plan and status', function (): void {
     $staff = User::factory()->create([
         'tenant_id' => $this->tenant->id,

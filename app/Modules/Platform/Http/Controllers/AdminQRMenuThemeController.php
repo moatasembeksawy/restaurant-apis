@@ -116,6 +116,6 @@ class AdminQRMenuThemeController extends Controller
             return [$files];
         }
 
-        return is_array($files) ? array_values($files) : [];
+        return array_values($files);
     }
 }

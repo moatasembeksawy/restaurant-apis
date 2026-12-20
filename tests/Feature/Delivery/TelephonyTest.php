@@ -10,6 +10,7 @@ use App\Modules\Delivery\Telephony\Models\TelephonyDevice;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['plan' => 'growth', 'status' => 'active']);
@@ -153,13 +154,30 @@ it('rejects staff tokens on the device endpoint', function (): void {
         ->assertUnauthorized();
 });
 
-it('rejects an unusable caller number', function (): void {
+it('rejects an unusable caller number and logs it', function (): void {
+    Log::spy();
     $deviceToken = registerTelephonyDevice($this->tenant, $this->branch);
 
     $this->withToken($deviceToken)
         ->postJson('/api/v1/telephony/incoming-call', ['phone' => 'Private'])
         ->assertUnprocessable()
         ->assertJsonPath('errors.0.field', 'phone');
+
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $message, array $context): bool => $message === 'Telephony: incoming call rejected'
+            && $context['branch_id'] === $this->branch->id
+            && $context['phone'] === '"Private"')
+        ->once();
+});
+
+it('accepts caller numbers reported in Arabic digits', function (): void {
+    Event::fake([IncomingCall::class]);
+    $deviceToken = registerTelephonyDevice($this->tenant, $this->branch);
+
+    $this->withToken($deviceToken)
+        ->postJson('/api/v1/telephony/incoming-call', ['phone' => '٠١٠٩٨٧٦٥٤٣٢'])
+        ->assertCreated()
+        ->assertJsonPath('data.phone', '+201098765432');
 });
 
 it('still logs the call when the WebSocket server is unreachable', function (): void {

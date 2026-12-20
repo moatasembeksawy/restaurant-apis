@@ -10,6 +10,7 @@ use App\Modules\POS\Menu\Models\MenuBranchItemOverride;
 use App\Modules\POS\Menu\Models\MenuCategory;
 use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Models\MenuItemPart;
+use App\Modules\POS\Menu\Models\MenuItemPartOption;
 use App\Modules\POS\Menu\Models\MenuItemSize;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\BranchMenuState;
@@ -256,19 +257,35 @@ class OfflineSnapshotService
             $defaultItem = $part->defaultMenuItem;
             $ingredient = $part->ingredient;
 
+            $nameAr = $part->name_ar;
+            if ($nameAr === null && $defaultItem !== null) {
+                $nameAr = $defaultItem->name_ar;
+            }
+            if ($nameAr === null && $ingredient !== null) {
+                $nameAr = $ingredient->name_ar;
+            }
+
+            $nameEn = $part->name_en;
+            if ($nameEn === null && $defaultItem !== null) {
+                $nameEn = $defaultItem->name_en;
+            }
+            if ($nameEn === null && $ingredient !== null) {
+                $nameEn = $ingredient->name_en;
+            }
+
             return [
                 'id' => $part->id,
                 'type' => $part->type,
-                'name_ar' => $part->name_ar ?? $defaultItem?->name_ar ?? $ingredient?->name_ar,
-                'name_en' => $part->name_en ?? $defaultItem?->name_en ?? $ingredient?->name_en,
+                'name_ar' => $nameAr,
+                'name_en' => $nameEn,
                 'default_menu_item_id' => $part->default_menu_item_id,
                 'ingredient_id' => $part->ingredient_id,
-                'quantity' => $part->quantity !== null ? (int) $part->quantity : 1,
+                'quantity' => (int) $part->quantity,
                 'included_quantity' => $part->included_quantity !== null ? (float) $part->included_quantity : null,
                 'unit' => $part->unit,
                 'price_per_unit' => $part->price_per_unit !== null ? (float) $part->price_per_unit : null,
-                'min_select' => $part->min_select !== null ? (int) $part->min_select : null,
-                'max_select' => $part->max_select !== null ? (int) $part->max_select : null,
+                'min_select' => (int) $part->min_select,
+                'max_select' => (int) $part->max_select,
                 'sort_order' => (int) $part->sort_order,
                 'default_menu_item' => $defaultItem ? [
                     'id' => $defaultItem->id,
@@ -284,16 +301,26 @@ class OfflineSnapshotService
                     'unit' => $ingredient->unit,
                     'is_active' => $ingredient->is_active,
                 ] : null,
-                'options' => $part->options->map(function ($option): array {
+                'options' => $part->options->map(function (MenuItemPartOption $option): array {
                     $menuItem = $option->menuItem;
                     $ingredient = $option->ingredient;
+
+                    $optionNameAr = $menuItem !== null ? $menuItem->name_ar : null;
+                    if ($optionNameAr === null && $ingredient !== null) {
+                        $optionNameAr = $ingredient->name_ar;
+                    }
+
+                    $optionNameEn = $menuItem !== null ? $menuItem->name_en : null;
+                    if ($optionNameEn === null && $ingredient !== null) {
+                        $optionNameEn = $ingredient->name_en;
+                    }
 
                     return [
                         'id' => $option->id,
                         'menu_item_id' => $option->menu_item_id,
                         'ingredient_id' => $option->ingredient_id,
-                        'name_ar' => $menuItem?->name_ar ?? $ingredient?->name_ar,
-                        'name_en' => $menuItem?->name_en ?? $ingredient?->name_en,
+                        'name_ar' => $optionNameAr,
+                        'name_en' => $optionNameEn,
                         'extra_price' => (float) $option->extra_price,
                         'price_per_unit' => $option->price_per_unit !== null ? (float) $option->price_per_unit : null,
                         'is_available' => $option->is_available,

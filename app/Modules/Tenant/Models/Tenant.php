@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
+/**
+ * @property array<string, mixed>|null $social_links
+ */
 class Tenant extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
@@ -171,6 +174,7 @@ class Tenant extends Model implements HasMedia
 
     // ── Relations ──────────────────────────────────────────────────────────────
 
+    /** @return BelongsTo<QRMenuTheme, $this> */
     public function qrMenuTheme(): BelongsTo
     {
         return $this->belongsTo(QRMenuTheme::class, 'qr_menu_theme_id');

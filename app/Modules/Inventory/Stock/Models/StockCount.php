@@ -11,6 +11,9 @@ use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $number
+ */
 class StockCount extends BaseModel
 {
     use AssignsTenantNumber;

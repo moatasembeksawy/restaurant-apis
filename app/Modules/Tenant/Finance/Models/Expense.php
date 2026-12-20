@@ -11,6 +11,9 @@ use App\Shared\Domain\Models\BaseModel;
 use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $number
+ */
 class Expense extends BaseModel
 {
     use AssignsTenantNumber;

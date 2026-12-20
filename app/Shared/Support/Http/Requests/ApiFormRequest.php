@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Support\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -36,6 +37,12 @@ abstract class ApiFormRequest extends FormRequest
             return (int) app('tenant')->id;
         }
 
-        return (int) ($this->user()?->tenant_id ?? 0);
+        $user = $this->user();
+
+        if ($user instanceof User && $user->tenant_id !== null) {
+            return (int) $user->tenant_id;
+        }
+
+        return 0;
     }
 }

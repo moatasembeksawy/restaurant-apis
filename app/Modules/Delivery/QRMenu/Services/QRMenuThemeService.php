@@ -226,14 +226,10 @@ class QRMenuThemeService
         $sort = (int) $theme->files()->max('sort_order');
 
         foreach ($files as $file) {
-            if (! $file instanceof UploadedFile) {
-                continue;
-            }
-
             $filename = strtolower($file->getClientOriginalName());
             $existing = $theme->files()->where('filename', $filename)->first();
             $path = $this->directory($theme->id).'/'.$filename;
-            $sortOrder = $existing?->sort_order ?? ++$sort;
+            $sortOrder = $existing->sort_order ?? ++$sort;
 
             Storage::disk(self::DISK)->put($path, $file->getContent());
 

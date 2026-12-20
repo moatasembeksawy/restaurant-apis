@@ -18,6 +18,7 @@ class QRMenuThemeFile extends Model
         'sort_order',
     ];
 
+    /** @return BelongsTo<QRMenuTheme, $this> */
     public function theme(): BelongsTo
     {
         return $this->belongsTo(QRMenuTheme::class, 'qr_menu_theme_id');

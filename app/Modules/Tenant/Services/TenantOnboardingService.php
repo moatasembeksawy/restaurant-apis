@@ -18,7 +18,7 @@ class TenantOnboardingService
     /** @var list<string> */
     private const RESERVED_SUBDOMAINS = [
         'www', 'api', 'admin', 'app', 'mail', 'smtp', 'ftp', 'cdn', 'static',
-        'dashboard', 'pos', 'kitchen', 'rider', 'webhook', 'webhooks',
+        'dashboard', 'pos', 'kitchen', 'rider', 'webhook', 'webhooks', 'ws',
     ];
 
     /**
@@ -153,7 +153,7 @@ class TenantOnboardingService
         return ! Tenant::query()->where('subdomain', $subdomain)->exists();
     }
 
-    private function validateSubdomain(string $subdomain): void
+    public function validateSubdomain(string $subdomain): void
     {
         if (strlen($subdomain) < 3) {
             throw new InvalidArgumentException('Subdomain must be at least 3 characters.');

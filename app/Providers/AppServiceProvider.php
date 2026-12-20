@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -128,10 +127,5 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('phone-otp:'.($request->user()?->getAuthIdentifier() ?? PhoneNormalizer::normalize((string) $request->input('phone')) ?? '').'|'.$request->ip()),
             Limit::perHour(30)->by('phone-otp-ip:'.$request->ip()),
         ]);
-
-        // Register broadcasting channel routes
-        Route::middleware('api')
-            ->prefix('api')
-            ->group(base_path('routes/channels.php'));
     }
 }
