@@ -17,7 +17,7 @@ class StoreCustomerAddressRequest extends ApiFormRequest
             ->where('tenant_id', $this->resolvedTenantId());
 
         return [
-            'district_id' => ['required', 'integer', $districtExists],
+            'district_id' => ['nullable', 'integer', $districtExists],
             'label' => ['nullable', 'string', 'max:50'],
             'address' => ['required', 'string', 'max:500'],
             'is_default' => ['sometimes', 'boolean'],

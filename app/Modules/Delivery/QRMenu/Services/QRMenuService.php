@@ -203,6 +203,9 @@ class QRMenuService
         ?string $fulfillmentType = null,
         ?string $deliveryAddress = null,
         ?string $couponCode = null,
+        ?float $deliveryFee = null,
+        bool $deliveryFeeProvided = false,
+        ?int $districtId = null,
     ): Order {
         $table = $context->table;
 
@@ -244,6 +247,9 @@ class QRMenuService
             notes: $orderNotes,
             deliveryAddress: $deliveryAddress,
             fulfillmentType: $fulfillmentType,
+            deliveryFee: $deliveryFee,
+            deliveryFeeProvided: $deliveryFeeProvided,
+            districtId: $districtId,
             couponCode: $couponCode,
         );
     }

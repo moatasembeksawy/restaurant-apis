@@ -17,6 +17,7 @@ use App\Modules\POS\Billing\Models\PaymentSplit;
 use App\Modules\POS\Offers\Models\OfferRedemption;
 use App\Modules\POS\Offers\Models\OrderAdjustment;
 use App\Modules\POS\Orders\Models\Order;
+use App\Modules\POS\Orders\Services\OrderUpdateService;
 use App\Modules\POS\Tables\Models\FloorTable;
 use App\Modules\Tenant\Models\Tenant;
 use App\Modules\Tenant\Staff\Services\StaffShiftService;
@@ -32,6 +33,7 @@ class PaymentSettlementService
         private readonly CustomerService $customers,
         private readonly StaffShiftService $shifts,
         private readonly ETAService $eta,
+        private readonly OrderUpdateService $orders,
     ) {}
 
     /**
@@ -51,6 +53,8 @@ class PaymentSettlementService
         $result = DB::transaction(function () use ($order, $validated, $cashier): array {
             /** @var Tenant $tenant */
             $tenant = app('tenant');
+
+            $order = $this->orders->applyDeliveryAtPayment($order, $validated);
 
             if (! empty($validated['discount_type']) && isset($validated['discount_value'])) {
                 if (! $cashier->hasPermissionTo('payments.discount', 'web')) {

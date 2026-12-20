@@ -182,6 +182,118 @@ class OrderUpdateService
     }
 
     /**
+     * Apply the address and delivery fee sent at payment.
+     * District is optional. A sent delivery_fee is kept even when a district is present.
+     *
+     * @param  array{
+     *     delivery_address?: string|null,
+     *     delivery_fee?: float|int|string|null,
+     *     customer_id?: int|null,
+     *     customer_address_id?: int|null,
+     *     district_id?: int|null
+     * }  $data
+     */
+    public function applyDeliveryAtPayment(Order $order, array $data): Order
+    {
+        $deliveryKeys = [
+            'delivery_address',
+            'delivery_fee',
+            'customer_id',
+            'customer_address_id',
+            'district_id',
+        ];
+
+        if (array_intersect_key($data, array_flip($deliveryKeys)) === []) {
+            return $order;
+        }
+
+        return DB::transaction(function () use ($order, $data): Order {
+            $destinationIncoming = array_intersect_key($data, array_flip([
+                'customer_id',
+                'customer_address_id',
+                'district_id',
+                'delivery_address',
+            ]));
+
+            $destination = OrderDeliveryDestination::resolve(
+                incoming: $destinationIncoming,
+                current: [
+                    'customer_id' => $order->customer_id !== null ? (int) $order->customer_id : null,
+                    'customer_address_id' => $order->customer_address_id !== null ? (int) $order->customer_address_id : null,
+                    'district_id' => $order->district_id !== null ? (int) $order->district_id : null,
+                    'delivery_address' => $order->delivery_address,
+                ],
+                branchId: (int) $order->branch_id,
+            );
+
+            $deliveryAddress = $destination['delivery_address'];
+            $customerId = $destination['customer_id'];
+            $customerAddressId = $destination['customer_address_id'];
+            $districtId = $destination['district_id'];
+
+            $feeProvided = array_key_exists('delivery_fee', $data);
+            $fulfillmentType = $order->fulfillment_type;
+            $channel = $order->channel;
+            $floorTableId = $order->floor_table_id !== null ? (int) $order->floor_table_id : null;
+
+            if (
+                $fulfillmentType !== OrderFulfillment::DELIVERY
+                && (
+                    filled($deliveryAddress)
+                    || ($feeProvided && (float) $data['delivery_fee'] > 0)
+                    || array_key_exists('customer_address_id', $data)
+                )
+            ) {
+                $fulfillmentType = OrderFulfillment::DELIVERY;
+                $floorTableId = null;
+            }
+
+            if ($feeProvided) {
+                $deliveryFee = (float) $data['delivery_fee'];
+            } elseif (array_key_exists('district_id', $data) || array_key_exists('customer_address_id', $data)) {
+                $deliveryFee = $destination['suggested_fee'];
+            } else {
+                $deliveryFee = $fulfillmentType === OrderFulfillment::DELIVERY ? (float) $order->delivery_fee : 0;
+            }
+
+            $deliveryFee = OrderFulfillment::normalizeDeliveryFee($fulfillmentType, $deliveryFee);
+
+            OrderFulfillment::validate(
+                fulfillmentType: $fulfillmentType,
+                channel: $channel,
+                floorTableId: $floorTableId,
+                deliveryAddress: $deliveryAddress,
+            );
+
+            if ($customerId !== null && Customer::query()->whereKey($customerId)->doesntExist()) {
+                throw new InvalidArgumentException('Customer not found.');
+            }
+
+            $previousTableId = $order->floor_table_id !== null ? (int) $order->floor_table_id : null;
+
+            $attributes = [
+                'fulfillment_type' => $fulfillmentType,
+                'floor_table_id' => $floorTableId,
+                'customer_id' => $customerId,
+                'customer_address_id' => $customerAddressId,
+                'district_id' => $districtId,
+                'delivery_address' => $deliveryAddress,
+                'delivery_fee' => $deliveryFee,
+            ];
+
+            if (OrderFulfillment::requiresDeliveryTracking($fulfillmentType) && $order->delivery_status === null) {
+                $attributes['delivery_status'] = 'pending';
+            }
+
+            $order->update($attributes);
+            $order->recalculateTotals();
+            $this->syncTableOccupancy($previousTableId, $floorTableId);
+
+            return $order->fresh() ?? $order;
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     private function resolveFulfillmentType(Order $order, array $data, string $channel, ?int $floorTableId): string

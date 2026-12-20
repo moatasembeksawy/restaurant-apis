@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Menu\Http\Controllers;
 
+use App\Models\User;
 use App\Modules\POS\Menu\Http\Requests\IndexMenuItemRequest;
 use App\Modules\POS\Menu\Http\Requests\StoreMenuItemRequest;
 use App\Modules\POS\Menu\Http\Requests\UpdateMenuItemRequest;
@@ -14,6 +15,7 @@ use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\POS\Menu\Services\MenuItemService;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Http\Resources\ApiResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -32,6 +34,11 @@ class MenuItemController extends Controller
     public function index(IndexMenuItemRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $includeHidden = $request->boolean('include_hidden');
+
+        if ($includeHidden) {
+            $this->assertCanIncludeHidden($request->user());
+        }
 
         $items = MenuItem::query()
             ->when($validated['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
@@ -45,7 +52,7 @@ class MenuItemController extends Controller
             $state = $this->branchMenus->forBranch((int) $validated['branch_id']);
             $items->load('category');
             $items = $items
-                ->filter(fn (MenuItem $item): bool => $state->itemAvailable($item))
+                ->filter(fn (MenuItem $item): bool => $includeHidden || $state->itemAvailable($item))
                 ->each(fn (MenuItem $item) => $state->applyPrice($item))
                 ->values();
         }
@@ -113,6 +120,17 @@ class MenuItemController extends Controller
         return ApiResponse::success(
             new MenuItemResource($item->load($this->items->relations())),
             __('Item marked as :state.', ['state' => $state]),
+        );
+    }
+
+    private function assertCanIncludeHidden(?User $user): void
+    {
+        if ($user?->can('menu.update') === true) {
+            return;
+        }
+
+        throw new HttpResponseException(
+            ApiResponse::error('You do not have permission to list hidden menu items.', 'FORBIDDEN', 403),
         );
     }
 }

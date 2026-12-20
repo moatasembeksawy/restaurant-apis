@@ -606,7 +606,7 @@ List a customer's saved addresses. Each address includes its district and delive
 
 #### `POST` /api/v1/customers/{customer}/addresses
 
-Add an address for a customer. The district fee is returned for POS to display and can be overridden on the order.
+Add an address for a customer. district_id is optional. When a district is sent, its fee is returned for POS to display and can be overridden on the order.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** _None_
@@ -617,7 +617,7 @@ Add an address for a customer. The district fee is returned for POS to display a
 
 | Parameter | Rules |
 |-----------|-------|
-| `district_id` | `required, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
+| `district_id` | `nullable, integer, exists:districts,id,is_active,"1",tenant_id,"0"` |
 | `label` | `nullable, string, max:50` |
 | `address` | `required, string, max:500` |
 | `is_default` | `sometimes, boolean` |
@@ -831,6 +831,100 @@ List every active rider with all non-cancelled assigned orders, plus unpaid orde
 
 ---
 
+#### `GET` /api/v1/telephony/calls
+
+Index — telephony/calls
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `orders.view`
+- **Plan features:** `customers`
+- **Path params:** _None_
+
+**Query parameters**
+
+| Parameter | Rules |
+|-----------|-------|
+| `branch_id` | `nullable, integer` |
+| `phone` | `nullable, string, max:32` |
+| `after_id` | `nullable, integer, min:0` |
+| `per_page` | `nullable, integer, min:1, max:100` |
+
+---
+
+#### `GET` /api/v1/telephony/devices
+
+Index — telephony/devices
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `telephony.manage`
+- **Plan features:** `customers`
+- **Path params:** _None_
+
+**Query parameters**
+
+| Parameter | Rules |
+|-----------|-------|
+| `branch_id` | `nullable, integer` |
+
+---
+
+#### `POST` /api/v1/telephony/devices
+
+Store — telephony/devices
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `telephony.manage`
+- **Plan features:** `customers`
+- **Path params:** _None_
+
+**Request body**
+
+| Parameter | Rules |
+|-----------|-------|
+| `branch_id` | `required, integer` |
+| `name` | `required, string, max:100` |
+| `source` | `required, string, in:"android","landline","voip"` |
+
+```json
+{
+    "branch_id": "{{branch_id}}",
+    "name": "Downtown Branch",
+    "source": "\"android\""
+}
+```
+
+---
+
+#### `DELETE` /api/v1/telephony/devices/{device}
+
+Destroy — telephony/devices/{device}
+
+- **Auth:** Bearer token + tenant header
+- **Permissions:** `telephony.manage`
+- **Plan features:** `customers`
+- **Path params:** `{device}`
+
+---
+
+#### `POST` /api/v1/telephony/incoming-call
+
+Store — telephony/incoming-call
+
+- **Auth:** None
+- **Permissions:** _None_
+- **Plan features:** `customers`
+- **Path params:** _None_
+
+**Request body**
+
+_None_
+
+```json
+{}
+```
+
+---
+
 ### Delivery · QR Menu
 
 #### `GET` /api/v1/qr-menu-themes
@@ -868,7 +962,7 @@ Public QR menu for a table or branch token. No authentication required. The bran
 
 #### `POST` /api/v1/qr/{token}/orders
 
-Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.
+Place a dine-in, takeaway, or delivery order from the public QR menu. Delivery orders need delivery_address. delivery_fee is used when sent; district_id is optional. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.
 
 - **Auth:** None
 - **Permissions:** _None_
@@ -2301,7 +2395,7 @@ Update Item — menu/branches/{branch}/items/{item}
 
 #### `GET` /api/v1/menu/categories
 
-Index — menu/categories
+List visible menu categories and their available items. Pass include_hidden=1 with menu.update to also return hidden categories, including after a category is taken off the selling menu.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.view`
@@ -2313,6 +2407,7 @@ Index — menu/categories
 | Parameter | Rules |
 |-----------|-------|
 | `branch_id` | `nullable, integer` |
+| `include_hidden` | `nullable, boolean` |
 
 ---
 
@@ -2358,7 +2453,7 @@ Destroy — menu/categories/{category}
 
 #### `GET` /api/v1/menu/categories/{category}
 
-Show — menu/categories/{category}
+Show one menu category and all of its items. Hidden categories stay readable by id so they can be edited or shown again.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.view`
@@ -2465,7 +2560,7 @@ Upload Photo — menu/categories/{category}/photo
 
 #### `GET` /api/v1/menu/items
 
-List menu items with sizes and parts. With branch_id, item and size prices include that branch price override. Items without sizes or parts order the same way they always have.
+List menu items with sizes and parts. With branch_id, item and size prices include that branch price override, and items in a hidden category are omitted. Pass include_hidden=1 with menu.update to list those items for menu management. Items without sizes or parts order the same way they always have.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `menu.view`
@@ -2479,6 +2574,7 @@ List menu items with sizes and parts. With branch_id, item and size prices inclu
 | `category_id` | `nullable, integer` |
 | `available_only` | `nullable, boolean` |
 | `branch_id` | `nullable, integer` |
+| `include_hidden` | `nullable, boolean` |
 
 ---
 
@@ -4238,7 +4334,7 @@ Update — orders/{order}/items/{item}
 
 #### `POST` /api/v1/orders/{order}/pay
 
-Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).
+Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `payments.process`
@@ -4261,6 +4357,11 @@ Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).
 | `splits.*.amount` | `required, numeric, min:0.01` |
 | `splits.*.reference` | `nullable, string, max:100` |
 | `loyalty_points` | `nullable, integer, min:1` |
+| `delivery_address` | `nullable, string, max:500` |
+| `delivery_fee` | `nullable, numeric, min:0` |
+| `customer_id` | `nullable, integer, exists:customers,id` |
+| `customer_address_id` | `nullable, integer, exists:customer_addresses,id` |
+| `district_id` | `nullable, integer, exists:districts,id` |
 
 ```json
 {
@@ -4283,7 +4384,12 @@ Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).
             "reference": "مثال"
         }
     ],
-    "loyalty_points": 50
+    "loyalty_points": 50,
+    "delivery_address": "١٢ شارع التحرير، الدقي، الجيزة",
+    "delivery_fee": 15.5,
+    "customer_id": "{{customer_id}}",
+    "customer_address_id": 1,
+    "district_id": 1
 }
 ```
 

@@ -9,6 +9,7 @@ use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\POS\Tables\Models\FloorTable;
+use App\Modules\Tenant\Districts\Models\District;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use Illuminate\Support\Facades\Http;
@@ -316,4 +317,99 @@ it('includes payment details on the order index', function (): void {
         ->assertJsonPath('data.0.id', $this->order->id)
         ->assertJsonPath('data.0.payment.method', 'card')
         ->assertJsonPath('data.0.payment.reference', 'VISA-99');
+});
+
+it('pays a delivery order without a district and uses the sent fee and address', function (): void {
+    Queue::fake();
+
+    $order = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => null,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'delivery_address' => 'Old address',
+        'delivery_fee' => 0,
+        'status' => 'ready',
+        'subtotal' => 100.00,
+        'total' => 100.00,
+    ]);
+
+    OrderItem::create([
+        'order_id' => $order->id,
+        'menu_item_id' => $this->menuItem->id,
+        'item_name_ar' => $this->menuItem->name_ar,
+        'unit_price' => 100.00,
+        'quantity' => 1,
+        'subtotal' => 100.00,
+        'status' => 'ready',
+    ]);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$order->id}/pay", [
+            'method' => 'cash',
+            'amount' => 125.00,
+            'cash_tendered' => 125.00,
+            'delivery_address' => '١٢ شارع التحرير، الدقي',
+            'delivery_fee' => 25,
+        ])
+        ->assertOk();
+
+    $order->refresh();
+
+    expect($order->status)->toBe('paid');
+    expect($order->district_id)->toBeNull();
+    expect($order->delivery_address)->toBe('١٢ شارع التحرير، الدقي');
+    expect((float) $order->delivery_fee)->toBe(25.0);
+    expect((float) $order->total)->toBe(125.0);
+});
+
+it('keeps the sent delivery fee at payment even when a district is chosen', function (): void {
+    Queue::fake();
+
+    $district = District::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'delivery_fee' => 40,
+    ]);
+
+    $order = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'floor_table_id' => null,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'delivery_address' => 'Nasr City',
+        'delivery_fee' => 10,
+        'status' => 'completed',
+        'subtotal' => 100.00,
+        'total' => 110.00,
+    ]);
+
+    OrderItem::create([
+        'order_id' => $order->id,
+        'menu_item_id' => $this->menuItem->id,
+        'item_name_ar' => $this->menuItem->name_ar,
+        'unit_price' => 100.00,
+        'quantity' => 1,
+        'subtotal' => 100.00,
+        'status' => 'ready',
+    ]);
+
+    $this->withToken($this->token)
+        ->postJson("/api/v1/orders/{$order->id}/pay", [
+            'method' => 'card',
+            'amount' => 118.00,
+            'district_id' => $district->id,
+            'delivery_address' => '٤٤ عباس العقاد',
+            'delivery_fee' => 18,
+        ])
+        ->assertOk();
+
+    $order->refresh();
+
+    expect($order->district_id)->toBe($district->id);
+    expect($order->delivery_address)->toBe('٤٤ عباس العقاد');
+    expect((float) $order->delivery_fee)->toBe(18.0);
+    expect((float) $order->total)->toBe(118.0);
 });

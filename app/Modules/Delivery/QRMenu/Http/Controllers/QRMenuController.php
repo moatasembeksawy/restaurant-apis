@@ -64,6 +64,9 @@ class QRMenuController extends Controller
                 fulfillmentType: $validated['fulfillment_type'] ?? null,
                 deliveryAddress: $validated['delivery_address'] ?? null,
                 couponCode: $validated['coupon_code'] ?? null,
+                deliveryFee: isset($validated['delivery_fee']) ? (float) $validated['delivery_fee'] : null,
+                deliveryFeeProvided: array_key_exists('delivery_fee', $validated),
+                districtId: isset($validated['district_id']) ? (int) $validated['district_id'] : null,
             );
 
             return ApiResponse::created(new QRMenuOrderResource([

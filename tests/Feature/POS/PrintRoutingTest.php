@@ -166,3 +166,38 @@ it('returns a clear error when the branch has no kitchen printer', function (): 
         ->assertUnprocessable()
         ->assertJsonPath('errors.0.code', 'PRINT_ROUTING_FAILED');
 });
+
+it('lets an owner create a printer for their own branch', function (): void {
+    $owner = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+
+    Sanctum::actingAs($owner, ['*'], 'sanctum');
+
+    $this->postJson('/api/v1/print/printers', [
+        'branch_id' => $this->branch->id,
+        'name' => 'Front Receipt',
+        'bridge_key' => 'front-receipt',
+        'type' => 'receipt',
+        'is_default_receipt' => true,
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.branch_id', $this->branch->id)
+        ->assertJsonPath('data.bridge_key', 'front-receipt');
+});
+
+it('rejects printer creation when branch_id is not in the tenant', function (): void {
+    $foreignBranch = Branch::factory()->create();
+
+    $this->postJson('/api/v1/print/printers', [
+        'branch_id' => $foreignBranch->id,
+        'name' => 'Hot Kitchen',
+        'bridge_key' => 'hot-kitchen',
+        'type' => 'kitchen',
+    ])
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'BRANCH_ACCESS_DENIED');
+});

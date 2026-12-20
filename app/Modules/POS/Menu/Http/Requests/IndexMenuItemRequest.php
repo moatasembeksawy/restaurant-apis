@@ -15,6 +15,7 @@ class IndexMenuItemRequest extends ApiFormRequest
             'category_id' => ['nullable', 'integer'],
             'available_only' => ['nullable', 'boolean'],
             'branch_id' => ['nullable', 'integer'],
+            'include_hidden' => ['nullable', 'boolean'],
         ];
     }
 }

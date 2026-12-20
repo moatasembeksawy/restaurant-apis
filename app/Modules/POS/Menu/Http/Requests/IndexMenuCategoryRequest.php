@@ -13,6 +13,7 @@ class IndexMenuCategoryRequest extends ApiFormRequest
     {
         return [
             'branch_id' => ['nullable', 'integer'],
+            'include_hidden' => ['nullable', 'boolean'],
         ];
     }
 }

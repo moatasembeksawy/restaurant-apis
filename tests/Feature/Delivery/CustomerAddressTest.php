@@ -110,6 +110,18 @@ it('promotes a new default address', function (): void {
     expect($this->customer->fresh()->default_address)->toBe('Work');
 });
 
+it('adds an address without requiring a district', function (): void {
+    $this->withToken($this->token)
+        ->postJson("/api/v1/customers/{$this->customer->id}/addresses", [
+            'address' => '١٢ شارع التحرير',
+            'is_default' => true,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.address', '١٢ شارع التحرير')
+        ->assertJsonPath('data.district_id', null)
+        ->assertJsonPath('data.delivery_fee', null);
+});
+
 it('does not let a customer use another customer address', function (): void {
     $other = Customer::factory()->create(['tenant_id' => $this->tenant->id]);
     $address = CustomerAddress::factory()->create([

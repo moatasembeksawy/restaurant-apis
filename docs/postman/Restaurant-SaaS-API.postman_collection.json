@@ -701,10 +701,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).\n\nAuth: Bearer token + tenant header",
+                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50\n}",
+                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50,\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -1478,7 +1478,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
+                                "description": "Place a dine-in, takeaway, or delivery order from the public QR menu. Delivery orders need delivery_address. delivery_fee is used when sent; district_id is optional. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
@@ -6418,7 +6418,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/categories?branch_id=%7B%7Bbranch_id%7D%7D",
+                                    "raw": "{{base_url}}/menu/categories?branch_id=%7B%7Bbranch_id%7D%7D&include_hidden=true",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -6431,10 +6431,15 @@
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
                                             "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "include_hidden",
+                                            "value": "true",
+                                            "description": "nullable, boolean"
                                         }
                                     ]
                                 },
-                                "description": "Index — menu/categories\n\nAuth: Bearer token + tenant header"
+                                "description": "List visible menu categories and their available items. Pass include_hidden=1 with menu.update to also return hidden categories, including after a category is taken off the selling menu.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -6485,7 +6490,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Show — menu/categories/{category}\n\nAuth: Bearer token + tenant header"
+                                "description": "Show one menu category and all of its items. Hidden categories stay readable by id so they can be edited or shown again.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -6874,7 +6879,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/menu/items?category_id=%7B%7Bcategory_id%7D%7D&available_only=true&branch_id=%7B%7Bbranch_id%7D%7D",
+                                    "raw": "{{base_url}}/menu/items?category_id=%7B%7Bcategory_id%7D%7D&available_only=true&branch_id=%7B%7Bbranch_id%7D%7D&include_hidden=true",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -6897,10 +6902,15 @@
                                             "key": "branch_id",
                                             "value": "{{branch_id}}",
                                             "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "include_hidden",
+                                            "value": "true",
+                                            "description": "nullable, boolean"
                                         }
                                     ]
                                 },
-                                "description": "List menu items with sizes and parts. With branch_id, item and size prices include that branch price override. Items without sizes or parts order the same way they always have.\n\nAuth: Bearer token + tenant header"
+                                "description": "List menu items with sizes and parts. With branch_id, item and size prices include that branch price override, and items in a hidden category are omitted. Pass include_hidden=1 with menu.update to list those items for menu management. Items without sizes or parts order the same way they always have.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -10331,10 +10341,10 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.).\n\nAuth: Bearer token + tenant header",
+                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50\n}",
+                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50,\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -13119,7 +13129,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Add an address for a customer. The district fee is returned for POS to display and can be overridden on the order.\n\nAuth: Bearer token + tenant header",
+                                "description": "Add an address for a customer. district_id is optional. When a district is sent, its fee is returned for POS to display and can be overridden on the order.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"district_id\": 1,\n    \"label\": \"المنزل\",\n    \"address\": \"منطقة المعادي، القاهرة\",\n    \"is_default\": true\n}",
@@ -13841,7 +13851,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Place a dine-in or takeaway order from the public QR menu. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
+                                "description": "Place a dine-in, takeaway, or delivery order from the public QR menu. Delivery orders need delivery_address. delivery_fee is used when sent; district_id is optional. Items accept menu_item_size_id, and selections use the same part_id payload as POS orders.\n\nAuth: None",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ]\n        }\n    ],\n    \"customer_name\": \"أحمد\",\n    \"customer_phone\": \"01012345678\",\n    \"notes\": \"من المنيو\",\n    \"table_label\": \"طاولة 5\",\n    \"fulfillment_type\": \"takeaway\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\"\n}",
@@ -18078,6 +18088,295 @@
                                     }
                                 }
                             ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "telephony/calls",
+                    "item": [
+                        {
+                            "name": "GET · telephony/calls",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/telephony/calls?branch_id=%7B%7Bbranch_id%7D%7D&phone=%2B201012345678&after_id=1&per_page=25",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "telephony",
+                                        "calls"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "branch_id",
+                                            "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        },
+                                        {
+                                            "key": "phone",
+                                            "value": "+201012345678",
+                                            "description": "nullable, string, max:32"
+                                        },
+                                        {
+                                            "key": "after_id",
+                                            "value": "1",
+                                            "description": "nullable, integer, min:0"
+                                        },
+                                        {
+                                            "key": "per_page",
+                                            "value": "25",
+                                            "description": "nullable, integer, min:1, max:100"
+                                        }
+                                    ]
+                                },
+                                "description": "Index — telephony/calls\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "telephony/devices",
+                    "item": [
+                        {
+                            "name": "GET · telephony/devices",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/telephony/devices?branch_id=%7B%7Bbranch_id%7D%7D",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "telephony",
+                                        "devices"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "branch_id",
+                                            "value": "{{branch_id}}",
+                                            "description": "nullable, integer"
+                                        }
+                                    ]
+                                },
+                                "description": "Index — telephony/devices\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "POST · telephony/devices",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/telephony/devices",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "telephony",
+                                        "devices"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Store — telephony/devices\n\nAuth: Bearer token + tenant header",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"name\": \"Downtown Branch\",\n    \"source\": \"\\\"android\\\"\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "telephony/devices/{device}",
+                    "item": [
+                        {
+                            "name": "DELETE · telephony/devices/{device}",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{tenant_token}}"
+                                    },
+                                    {
+                                        "key": "X-Tenant-Subdomain",
+                                        "value": "{{tenant_subdomain}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/telephony/devices/{device}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "telephony",
+                                        "devices",
+                                        "{device}"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Destroy — telephony/devices/{device}\n\nAuth: Bearer token + tenant header"
+                            },
+                            "event": [
+                                {
+                                    "listen": "prerequest",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "if (!pm.collectionVariables.get('tenant_subdomain')) {",
+                                            "    console.warn('Set tenant_subdomain collection variable');",
+                                            "}",
+                                            "pm.request.headers.upsert({ key: 'X-Tenant-Subdomain', value: pm.collectionVariables.get('tenant_subdomain') });"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "description": ""
+                },
+                {
+                    "name": "telephony/incoming-call",
+                    "item": [
+                        {
+                            "name": "POST · telephony/incoming-call",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/telephony/incoming-call",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "telephony",
+                                        "incoming-call"
+                                    ],
+                                    "query": []
+                                },
+                                "description": "Store — telephony/incoming-call\n\nAuth: None"
+                            }
                         }
                     ],
                     "description": ""

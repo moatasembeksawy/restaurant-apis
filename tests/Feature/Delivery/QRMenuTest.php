@@ -207,6 +207,28 @@ it('places a delivery order via branch qr menu', function (): void {
     expect($order->delivery_status)->toBe('pending');
 });
 
+it('uses the sent delivery fee on a qr delivery order without a district', function (): void {
+    $this->branch->refresh();
+
+    $this->postJson("/api/v1/qr/{$this->branch->qr_menu_token}/orders", [
+        'fulfillment_type' => 'delivery',
+        'delivery_address' => '12 Abbas El Akkad, Nasr City',
+        'delivery_fee' => 20,
+        'customer_phone' => '01055554444',
+        'items' => [
+            ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+        ],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.fulfillment_type', 'delivery');
+
+    $order = Order::query()->where('channel', 'qr')->first();
+    expect($order->district_id)->toBeNull();
+    expect($order->delivery_address)->toBe('12 Abbas El Akkad, Nasr City');
+    expect((float) $order->delivery_fee)->toBe(20.0);
+    expect((float) $order->total)->toBe(95.0);
+});
+
 it('requires delivery address for qr delivery orders', function (): void {
     $this->branch->refresh();
 

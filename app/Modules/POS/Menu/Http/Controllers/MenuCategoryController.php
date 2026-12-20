@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Menu\Http\Controllers;
 
+use App\Models\User;
 use App\Modules\POS\Menu\Http\Requests\IndexMenuCategoryRequest;
 use App\Modules\POS\Menu\Http\Requests\StoreMenuCategoryRequest;
 use App\Modules\POS\Menu\Http\Requests\UpdateMenuCategoryRequest;
@@ -14,6 +15,7 @@ use App\Modules\POS\Menu\Models\MenuItem;
 use App\Modules\POS\Menu\Services\BranchMenuService;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Support\Http\Resources\ApiResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -27,9 +29,15 @@ class MenuCategoryController extends Controller
 
     public function index(IndexMenuCategoryRequest $request): JsonResponse
     {
+        $includeHidden = $request->boolean('include_hidden');
+
+        if ($includeHidden) {
+            $this->assertCanIncludeHidden($request->user());
+        }
+
         $categories = MenuCategory::query()
             ->with('availableItems', 'media')
-            ->where('is_visible', true)
+            ->when(! $includeHidden, fn ($query) => $query->where('is_visible', true))
             ->orderBy('sort_order')
             ->get();
 
@@ -39,10 +47,10 @@ class MenuCategoryController extends Controller
             Branch::query()->findOrFail($branchId);
             $state = $this->branchMenus->forBranch((int) $branchId);
             $categories = $categories
-                ->filter(fn (MenuCategory $category): bool => $state->categoryVisible($category))
-                ->each(function (MenuCategory $category) use ($state): void {
+                ->filter(fn (MenuCategory $category): bool => $includeHidden || $state->categoryVisible($category))
+                ->each(function (MenuCategory $category) use ($state, $includeHidden): void {
                     $items = $category->availableItems
-                        ->filter(fn (MenuItem $item): bool => $state->itemAvailable($item))
+                        ->filter(fn (MenuItem $item): bool => $includeHidden || $state->itemAvailable($item))
                         ->each(fn (MenuItem $item) => $state->applyPrice($item))
                         ->values();
                     $category->setRelation('availableItems', $items);
@@ -98,5 +106,16 @@ class MenuCategoryController extends Controller
         $category->delete();
 
         return ApiResponse::noContent();
+    }
+
+    private function assertCanIncludeHidden(?User $user): void
+    {
+        if ($user?->can('menu.update') === true) {
+            return;
+        }
+
+        throw new HttpResponseException(
+            ApiResponse::error('You do not have permission to list hidden menu categories.', 'FORBIDDEN', 403),
+        );
     }
 }

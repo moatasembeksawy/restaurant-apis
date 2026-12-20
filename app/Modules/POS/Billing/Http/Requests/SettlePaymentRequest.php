@@ -29,6 +29,11 @@ class SettlePaymentRequest extends ApiFormRequest
             'splits.*.amount' => ['required', 'numeric', 'min:0.01'],
             'splits.*.reference' => ['nullable', 'string', 'max:100'],
             'loyalty_points' => ['nullable', 'integer', 'min:1'],
+            'delivery_address' => ['nullable', 'string', 'max:500'],
+            'delivery_fee' => ['nullable', 'numeric', 'min:0'],
+            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+            'customer_address_id' => ['nullable', 'integer', 'exists:customer_addresses,id'],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
         ];
     }
 

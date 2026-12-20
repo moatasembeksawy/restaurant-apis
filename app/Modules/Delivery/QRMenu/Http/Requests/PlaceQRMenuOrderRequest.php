@@ -49,6 +49,8 @@ class PlaceQRMenuOrderRequest extends ApiFormRequest
             'table_label' => ['nullable', 'string', 'max:50'],
             'fulfillment_type' => ['nullable', 'in:takeaway,delivery'],
             'delivery_address' => ['required_if:fulfillment_type,delivery', 'nullable', 'string', 'max:500'],
+            'delivery_fee' => ['nullable', 'numeric', 'min:0'],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
         ];
     }
 }
