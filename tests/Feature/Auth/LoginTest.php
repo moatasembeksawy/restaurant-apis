@@ -213,6 +213,44 @@ it('rejects an authenticated request when the host belongs to another restaurant
         ->assertJsonPath('errors.0.code', 'TENANT_MISMATCH');
 });
 
+it('allows any restaurant account to login on the main domain', function (string $host): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $otherTenant = Tenant::factory()->create(['subdomain' => 'second-restaurant', 'status' => 'active']);
+    $otherBranch = Branch::factory()->create(['tenant_id' => $otherTenant->id, 'is_default' => true]);
+    $otherOwner = User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'email' => 'second-owner@test.eg',
+        'password' => Hash::make('password'),
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+
+    $this->postJson('http://'.$host.'/api/v1/auth/login', [
+        'login' => 'owner@test.eg',
+        'password' => 'password',
+    ])->assertOk()
+        ->assertJsonPath('data.user.id', $this->owner->id);
+
+    $this->postJson('http://'.$host.'/api/v1/auth/login', [
+        'login' => 'second-owner@test.eg',
+        'password' => 'password',
+    ])->assertOk()
+        ->assertJsonPath('data.user.id', $otherOwner->id);
+})->with(['restoapp.eg', 'www.restoapp.eg']);
+
+it('keeps the logged-in restaurant on the main domain', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $token = $this->owner->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('http://restoapp.eg/api/v1/auth/me')
+        ->assertOk()
+        ->assertJsonPath('data.tenant.id', $this->tenant->id);
+});
+
 it('rejects login for inactive users', function (): void {
     $this->owner->update(['is_active' => false]);
 

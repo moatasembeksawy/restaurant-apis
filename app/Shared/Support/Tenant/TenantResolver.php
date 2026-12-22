@@ -40,19 +40,19 @@ class TenantResolver
             return $tenant;
         }
 
-        $header = (string) config('tenant.subdomain_header', 'X-Tenant-Subdomain');
-
-        if ($subdomain = $request->header($header)) {
-            return Tenant::query()
-                ->where('subdomain', strtolower((string) $subdomain))
-                ->first();
-        }
-
         $subdomain = $this->subdomainFromHost($host);
 
         if ($subdomain !== null) {
             return Tenant::query()
                 ->where('subdomain', $subdomain)
+                ->first();
+        }
+
+        $header = (string) config('tenant.subdomain_header', 'X-Tenant-Subdomain');
+
+        if ($subdomain = $request->header($header)) {
+            return Tenant::query()
+                ->where('subdomain', strtolower((string) $subdomain))
                 ->first();
         }
 
@@ -75,10 +75,8 @@ class TenantResolver
             return true;
         }
 
-        $header = (string) config('tenant.subdomain_header', 'X-Tenant-Subdomain');
-
-        if (filled($request->header($header))) {
-            return true;
+        if ($this->isPlatformHost($host)) {
+            return false;
         }
 
         return $this->subdomainFromHost($host) !== null;
@@ -92,9 +90,26 @@ class TenantResolver
             return null;
         }
 
+        $subdomain = $this->rawSubdomainFromHost($host);
+
+        if ($subdomain === null || TenantOnboardingService::isReservedSubdomain($subdomain)) {
+            return null;
+        }
+
+        return $subdomain;
+    }
+
+    private function rawSubdomainFromHost(string $host): ?string
+    {
+        $baseDomain = strtolower((string) config('tenant.base_domain', ''));
+
+        if ($baseDomain === '' || ! str_ends_with($host, '.'.$baseDomain)) {
+            return null;
+        }
+
         $subdomain = substr($host, 0, -strlen('.'.$baseDomain));
 
-        if ($subdomain === '' || str_contains($subdomain, '.') || TenantOnboardingService::isReservedSubdomain($subdomain)) {
+        if ($subdomain === '' || str_contains($subdomain, '.')) {
             return null;
         }
 
@@ -105,6 +120,16 @@ class TenantResolver
     {
         $baseDomain = strtolower((string) config('tenant.base_domain', ''));
 
-        return $baseDomain !== '' && ($host === $baseDomain || $host === 'www.'.$baseDomain);
+        if ($baseDomain === '') {
+            return false;
+        }
+
+        if ($host === $baseDomain || $host === 'www.'.$baseDomain) {
+            return true;
+        }
+
+        $subdomain = $this->rawSubdomainFromHost($host);
+
+        return $subdomain !== null && TenantOnboardingService::isReservedSubdomain($subdomain);
     }
 }
