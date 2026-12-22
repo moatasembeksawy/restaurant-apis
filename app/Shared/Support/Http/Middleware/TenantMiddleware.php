@@ -24,6 +24,18 @@ class TenantMiddleware
         $tenant = $this->tenantResolver->resolve($request);
 
         if (! $tenant) {
+            $user = $request->user();
+            $hostTenant = $this->tenantResolver->resolveFromHost($request);
+
+            if ($user && $this->tenantResolver->hostSpecifiesTenant($request) && $hostTenant && $hostTenant->id !== $user->tenant_id) {
+                return response()->json([
+                    'errors' => [[
+                        'message' => __('This account does not belong to this restaurant.'),
+                        'code' => 'TENANT_MISMATCH',
+                    ]],
+                ], Response::HTTP_FORBIDDEN);
+            }
+
             return response()->json([
                 'errors' => [['message' => __('Tenant not found.'), 'code' => 'TENANT_NOT_FOUND']],
             ], Response::HTTP_NOT_FOUND);

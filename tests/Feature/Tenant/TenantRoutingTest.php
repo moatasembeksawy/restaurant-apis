@@ -73,7 +73,7 @@ it('prefers custom domain over subdomain label match', function (): void {
     expect(app(TenantResolver::class)->resolve($request)?->id)->toBe($tenant->id);
 });
 
-it('resolves tenant for authenticated user regardless of host', function (): void {
+it('resolves tenant for authenticated user on the platform host', function (): void {
     $tenant = Tenant::factory()->create(['subdomain' => 'auth-tenant']);
     $user = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'owner']);
 
@@ -81,4 +81,17 @@ it('resolves tenant for authenticated user regardless of host', function (): voi
     $request->setUserResolver(fn () => $user);
 
     expect(app(TenantResolver::class)->resolve($request)?->id)->toBe($tenant->id);
+});
+
+it('does not resolve a different restaurant when the host belongs to another tenant', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $tenant = Tenant::factory()->create(['subdomain' => 'auth-tenant']);
+    Tenant::factory()->create(['subdomain' => 'other-tenant']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'owner']);
+
+    $request = Request::create('https://other-tenant.restoapp.eg/test', 'GET');
+    $request->setUserResolver(fn () => $user);
+
+    expect(app(TenantResolver::class)->resolve($request))->toBeNull();
 });

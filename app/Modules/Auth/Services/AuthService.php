@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Services;
 
 use App\Models\User;
+use App\Modules\Tenant\Models\Tenant;
 use App\Shared\Support\Audit\AuditLogger;
 use App\Shared\Support\Authorization\SystemRoles;
 use App\Shared\Support\Phone\PhoneNormalizer;
@@ -26,13 +27,17 @@ class AuthService
      *
      * @throws AuthenticationException
      */
-    public function loginWithPassword(string $login, string $password, string $deviceName): array
+    public function loginWithPassword(string $login, string $password, string $deviceName, ?Tenant $tenant = null): array
     {
         $byEmail = str_contains($login, '@');
 
         $query = User::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('is_active', true);
+
+        if ($tenant) {
+            $query->where('tenant_id', $tenant->id);
+        }
 
         $byEmail
             ? $query->where('email', $login)

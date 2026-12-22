@@ -6,18 +6,29 @@ namespace App\Shared\Support\Tenant;
 
 use App\Models\User;
 use App\Modules\Tenant\Models\Tenant;
+use App\Modules\Tenant\Services\TenantOnboardingService;
 use Illuminate\Http\Request;
 
 class TenantResolver
 {
     public function resolve(Request $request): ?Tenant
     {
+        $hostTenant = $this->resolveFromHost($request);
         $user = $request->user();
 
         if ($user instanceof User) {
+            if ($this->hostSpecifiesTenant($request) && (! $hostTenant || $hostTenant->id !== $user->tenant_id)) {
+                return null;
+            }
+
             return $user->tenant;
         }
 
+        return $hostTenant;
+    }
+
+    public function resolveFromHost(Request $request): ?Tenant
+    {
         $host = strtolower($request->getHost());
 
         $tenant = Tenant::query()
@@ -37,26 +48,63 @@ class TenantResolver
                 ->first();
         }
 
-        $baseDomain = (string) config('tenant.base_domain', '');
+        $subdomain = $this->subdomainFromHost($host);
 
-        if ($baseDomain !== '' && str_ends_with($host, '.'.$baseDomain)) {
-            $subdomain = substr($host, 0, -strlen('.'.$baseDomain));
-
-            if ($subdomain !== '') {
-                return Tenant::query()
-                    ->where('subdomain', $subdomain)
-                    ->first();
-            }
+        if ($subdomain !== null) {
+            return Tenant::query()
+                ->where('subdomain', $subdomain)
+                ->first();
         }
 
         $parts = explode('.', $host);
 
-        if (count($parts) >= 2) {
+        if (count($parts) >= 2 && ! $this->isPlatformHost($host)) {
             return Tenant::query()
                 ->where('subdomain', $parts[0])
                 ->first();
         }
 
         return null;
+    }
+
+    public function hostSpecifiesTenant(Request $request): bool
+    {
+        $host = strtolower($request->getHost());
+
+        if (Tenant::query()->where('custom_domain', $host)->whereNotNull('custom_domain_verified_at')->exists()) {
+            return true;
+        }
+
+        $header = (string) config('tenant.subdomain_header', 'X-Tenant-Subdomain');
+
+        if (filled($request->header($header))) {
+            return true;
+        }
+
+        return $this->subdomainFromHost($host) !== null;
+    }
+
+    private function subdomainFromHost(string $host): ?string
+    {
+        $baseDomain = strtolower((string) config('tenant.base_domain', ''));
+
+        if ($baseDomain === '' || ! str_ends_with($host, '.'.$baseDomain)) {
+            return null;
+        }
+
+        $subdomain = substr($host, 0, -strlen('.'.$baseDomain));
+
+        if ($subdomain === '' || str_contains($subdomain, '.') || TenantOnboardingService::isReservedSubdomain($subdomain)) {
+            return null;
+        }
+
+        return $subdomain;
+    }
+
+    private function isPlatformHost(string $host): bool
+    {
+        $baseDomain = strtolower((string) config('tenant.base_domain', ''));
+
+        return $baseDomain !== '' && ($host === $baseDomain || $host === 'www.'.$baseDomain);
     }
 }

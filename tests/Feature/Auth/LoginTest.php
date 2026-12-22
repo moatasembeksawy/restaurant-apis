@@ -157,6 +157,62 @@ it('rejects a login value that is neither email nor phone', function (): void {
     ])->assertUnprocessable();
 });
 
+it('rejects login on a restaurant host when the account belongs to another restaurant', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $otherTenant = Tenant::factory()->create(['subdomain' => 'other-restaurant', 'status' => 'active']);
+    $otherBranch = Branch::factory()->create(['tenant_id' => $otherTenant->id, 'is_default' => true]);
+    User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'email' => 'other-owner@test.eg',
+        'password' => Hash::make('password'),
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+
+    $this->postJson('http://test-restaurant.restoapp.eg/api/v1/auth/login', [
+        'login' => 'other-owner@test.eg',
+        'password' => 'password',
+    ])
+        ->assertUnauthorized()
+        ->assertJsonPath('errors.0.code', 'INVALID_CREDENTIALS');
+});
+
+it('allows login on the restaurant host that owns the account', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $this->postJson('http://test-restaurant.restoapp.eg/api/v1/auth/login', [
+        'login' => 'owner@test.eg',
+        'password' => 'password',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.user.id', $this->owner->id);
+});
+
+it('rejects login on an unknown restaurant subdomain', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $this->postJson('http://missing-restaurant.restoapp.eg/api/v1/auth/login', [
+        'login' => 'owner@test.eg',
+        'password' => 'password',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('errors.0.code', 'TENANT_NOT_FOUND');
+});
+
+it('rejects an authenticated request when the host belongs to another restaurant', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    Tenant::factory()->create(['subdomain' => 'other-restaurant', 'status' => 'active']);
+    $token = $this->owner->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('http://other-restaurant.restoapp.eg/api/v1/auth/me')
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'TENANT_MISMATCH');
+});
+
 it('rejects login for inactive users', function (): void {
     $this->owner->update(['is_active' => false]);
 

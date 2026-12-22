@@ -16,6 +16,7 @@ use App\Modules\Auth\Services\AuthService;
 use App\Modules\Auth\Services\EmailVerificationService;
 use App\Modules\Auth\Services\PasswordResetService;
 use App\Shared\Support\Http\Resources\ApiResponse;
+use App\Shared\Support\Tenant\TenantResolver;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,10 @@ use Illuminate\Routing\Controller;
  */
 class AuthController extends Controller
 {
-    public function __construct(private readonly AuthService $authService) {}
+    public function __construct(
+        private readonly AuthService $authService,
+        private readonly TenantResolver $tenantResolver,
+    ) {}
 
     /**
      * Login (manager / owner)
@@ -41,11 +45,22 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
+        $tenant = null;
+
+        if ($this->tenantResolver->hostSpecifiesTenant($request)) {
+            $tenant = $this->tenantResolver->resolveFromHost($request);
+
+            if (! $tenant) {
+                return ApiResponse::error('Tenant not found.', 'TENANT_NOT_FOUND', 404);
+            }
+        }
+
         try {
             $result = $this->authService->loginWithPassword(
                 login: $request->string('login')->toString(),
                 password: $request->string('password')->toString(),
                 deviceName: $request->string('device_name', 'web')->toString(),
+                tenant: $tenant,
             );
 
             return ApiResponse::success(new AuthTokenResource($result), 'Login successful.');

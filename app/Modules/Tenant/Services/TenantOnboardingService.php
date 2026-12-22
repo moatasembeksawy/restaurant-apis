@@ -163,8 +163,13 @@ class TenantOnboardingService
             throw new InvalidArgumentException('Subdomain may only contain lowercase letters, numbers, and hyphens.');
         }
 
-        if (in_array($subdomain, self::RESERVED_SUBDOMAINS, true)) {
+        if (self::isReservedSubdomain($subdomain)) {
             throw new InvalidArgumentException('This subdomain is reserved.');
         }
+    }
+
+    public static function isReservedSubdomain(string $subdomain): bool
+    {
+        return in_array($subdomain, self::RESERVED_SUBDOMAINS, true);
     }
 }
