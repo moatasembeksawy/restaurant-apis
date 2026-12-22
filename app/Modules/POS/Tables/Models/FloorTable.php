@@ -68,6 +68,17 @@ class FloorTable extends BaseModel
         return $this->belongsTo(Branch::class);
     }
 
+    public function qrMenuUrl(): ?string
+    {
+        if (! $this->qr_token) {
+            return null;
+        }
+
+        $this->loadMissing('tenant');
+
+        return $this->tenant->publicBaseUrl().'/table/qr/'.$this->qr_token;
+    }
+
     public function activeOrder(): HasOne
     {
         return $this->hasOne(Order::class, 'floor_table_id')

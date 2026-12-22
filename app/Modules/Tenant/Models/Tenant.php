@@ -99,6 +99,14 @@ class Tenant extends Model implements HasMedia
         return SocialLinks::present($this->social_links);
     }
 
+    public function publicBaseUrl(): string
+    {
+        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+        $baseDomain = (string) config('tenant.base_domain');
+
+        return $scheme.'://'.$this->subdomain.'.'.$baseDomain;
+    }
+
     // ── Plan limits ────────────────────────────────────────────────────────────
 
     public function planLimits(): array

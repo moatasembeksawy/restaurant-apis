@@ -53,6 +53,7 @@ class Branch extends Model
         ];
     }
 
+    /** @return BelongsTo<Tenant, $this> */
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
@@ -73,6 +74,8 @@ class Branch extends Model
             return null;
         }
 
-        return rtrim((string) config('app.url'), '/')."/api/v1/qr/{$this->qr_menu_token}/menu";
+        $this->loadMissing('tenant');
+
+        return $this->tenant->publicBaseUrl().'/qr/'.$this->qr_menu_token;
     }
 }

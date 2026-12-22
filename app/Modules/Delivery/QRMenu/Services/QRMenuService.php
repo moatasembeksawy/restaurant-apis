@@ -150,7 +150,7 @@ class QRMenuService
 
         return [
             'source' => $table ? 'table' : 'branch',
-            'menu_url' => $this->publicMenuUrl($table?->qr_token ?? $branch->qr_menu_token),
+            'menu_url' => $this->publicMenuUrl($table?->qr_token ?? $branch->qr_menu_token, $table !== null),
             'theme' => $this->themes->forPublicMenu($tenant->qrMenuTheme),
             'restaurant' => [
                 'name' => $tenant->name,
@@ -254,13 +254,15 @@ class QRMenuService
         );
     }
 
-    public function publicMenuUrl(?string $token): ?string
+    public function publicMenuUrl(?string $token, bool $forTable = false): ?string
     {
-        if (! $token) {
+        if (! $token || ! app()->bound('tenant')) {
             return null;
         }
 
-        return rtrim((string) config('app.url'), '/')."/api/v1/qr/{$token}/menu";
+        $path = $forTable ? '/table/qr/' : '/qr/';
+
+        return app('tenant')->publicBaseUrl().$path.$token;
     }
 
     private function bindTenant(Tenant $tenant): void

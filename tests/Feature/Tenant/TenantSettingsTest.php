@@ -32,7 +32,9 @@ it('shows tenant settings for owner', function (): void {
     expect($response->json('data.whatsapp_phone_number_id'))->toBe('12345');
     expect($response->json('data.subscription.plan'))->toBe('growth');
     expect($response->json('data.qr_menu_token'))->toBe($this->branch->fresh()->qr_menu_token);
-    expect($response->json('data.qr_menu_url'))->toEndWith("/api/v1/qr/{$this->branch->qr_menu_token}/menu");
+    expect($response->json('data.qr_menu_url'))->toBe($this->branch->fresh()->qrMenuUrl())
+        ->and($response->json('data.qr_menu_url'))->toContain($this->tenant->subdomain.'.'.config('tenant.base_domain'))
+        ->and($response->json('data.qr_menu_url'))->toEndWith('/qr/'.$this->branch->qr_menu_token);
 });
 
 it('uses the tenant locale when no supported language header is provided', function (): void {

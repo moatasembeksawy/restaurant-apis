@@ -240,6 +240,20 @@ it('allows any restaurant account to login on the main domain', function (string
         ->assertJsonPath('data.user.id', $otherOwner->id);
 })->with(['restoapp.eg', 'www.restoapp.eg']);
 
+it('returns qr menu links with the restaurant subdomain after login on the main domain', function (): void {
+    config(['tenant.base_domain' => 'restoapp.eg']);
+
+    $response = $this->postJson('http://restoapp.eg/api/v1/auth/login', [
+        'login' => 'owner@test.eg',
+        'password' => 'password',
+    ])->assertOk();
+
+    $expected = $this->branch->fresh()->qrMenuUrl();
+
+    expect($expected)->toContain('test-restaurant.restoapp.eg/qr/')
+        ->and($response->json('data.tenant.qr_menu_url'))->toBe($expected);
+});
+
 it('keeps the logged-in restaurant on the main domain', function (): void {
     config(['tenant.base_domain' => 'restoapp.eg']);
 
