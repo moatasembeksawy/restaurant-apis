@@ -7,6 +7,7 @@ namespace App\Modules\Tenant\Staff\Services;
 use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\POS\Billing\Models\PaymentRefund;
 use App\Modules\POS\Billing\Models\PaymentSplit;
+use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Models\OrderItem;
 use App\Modules\Tenant\Finance\Models\CashMovement;
 use App\Modules\Tenant\Finance\Services\CashMovementService;
@@ -24,12 +25,12 @@ class StaffShiftSalesService
     {
         $payments = Payment::query()
             ->where('staff_shift_id', $shift->id)
-            ->with(['splits', 'refund'])
+            ->with(['splits', 'refund', 'order:id,business_day_order_number'])
             ->get();
 
         $refunds = PaymentRefund::query()
             ->where('staff_shift_id', $shift->id)
-            ->with('payment.splits')
+            ->with(['payment.splits', 'order:id,business_day_order_number'])
             ->get();
 
         $byMethod = $this->totalsByMethod($payments);
@@ -175,6 +176,7 @@ class StaffShiftSalesService
             'kind' => 'payment',
             'id' => $payment->id,
             'order_id' => $payment->order_id,
+            'daily_number' => $this->dailyNumber($payment->order),
             'amount' => (float) $payment->amount,
             'method' => $payment->method,
             'reference' => $payment->reference,
@@ -183,6 +185,7 @@ class StaffShiftSalesService
             'kind' => 'refund',
             'id' => $refund->id,
             'order_id' => $refund->order_id,
+            'daily_number' => $this->dailyNumber($refund->order),
             'amount' => (float) $refund->amount,
             'reason' => $refund->reason,
             'occurred_at' => $refund->created_at?->toIso8601String(),
@@ -211,5 +214,14 @@ class StaffShiftSalesService
             ->sortBy('occurred_at')
             ->values()
             ->all();
+    }
+
+    private function dailyNumber(?Order $order): ?int
+    {
+        if ($order?->business_day_order_number === null) {
+            return null;
+        }
+
+        return (int) $order->business_day_order_number;
     }
 }

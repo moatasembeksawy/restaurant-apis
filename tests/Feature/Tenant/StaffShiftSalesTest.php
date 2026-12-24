@@ -65,6 +65,7 @@ beforeEach(function (): void {
         'status' => 'ready',
         'subtotal' => 100.00,
         'total' => 100.00,
+        'business_day_order_number' => 7,
     ]);
 
     OrderItem::create([
@@ -118,6 +119,11 @@ it('links payments to the active cashier shift and reports shift sales', functio
         ->assertJsonPath('data.sales.gross_sales', 100)
         ->assertJsonPath('data.sales.cash_collected', 100)
         ->assertJsonPath('data.sales.expected_cash_in_drawer', 300);
+
+    $this->getJson("/api/v1/staff/shifts/{$shift->id}")
+        ->assertOk()
+        ->assertJsonPath('data.sales.transactions.0.order_id', $this->order->id)
+        ->assertJsonPath('data.sales.transactions.0.daily_number', 7);
 });
 
 it('reports how many times each item was paid and the money for each item', function (): void {
@@ -302,11 +308,18 @@ it('attributes refunds to the shift that recorded the payment', function (): voi
         ->and($managerShiftId)->not->toBeNull()
         ->and(PaymentRefund::query()->value('staff_shift_id'))->toBe($cashierShiftId);
 
-    $this->getJson("/api/v1/staff/shifts/{$cashierShiftId}")
+    $cashierShift = $this->getJson("/api/v1/staff/shifts/{$cashierShiftId}")
         ->assertOk()
         ->assertJsonPath('data.sales.refunds_count', 1)
         ->assertJsonPath('data.sales.refunds_total', 100)
         ->assertJsonPath('data.sales.net_sales', 0);
+
+    $refundTransaction = collect($cashierShift->json('data.sales.transactions'))
+        ->firstWhere('kind', 'refund');
+
+    expect($refundTransaction)->not->toBeNull()
+        ->and($refundTransaction['order_id'])->toBe($this->order->id)
+        ->and($refundTransaction['daily_number'])->toBe(7);
 
     $this->getJson("/api/v1/staff/shifts/{$managerShiftId}")
         ->assertOk()
