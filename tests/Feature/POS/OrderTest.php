@@ -1040,3 +1040,116 @@ it('rejects a district from another branch on an order', function (): void {
         ->assertUnprocessable()
         ->assertJsonPath('errors.0.code', 'ORDER_VALIDATION_FAILED');
 });
+
+it('filters orders by customer phone', function (): void {
+    $match = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01098765432',
+        'name' => 'محمود',
+    ]);
+    $other = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01111111111',
+        'name' => 'سارة',
+    ]);
+
+    $matchedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $match->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $other->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => null,
+        'channel' => 'dine_in',
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?phone=010987')
+        ->assertOk();
+
+    expect($response->json('data'))->toHaveCount(1)
+        ->and($response->json('data.0.id'))->toBe($matchedOrder->id)
+        ->and($response->json('data.0.customer.phone'))->toBe('+201098765432');
+});
+
+it('filters orders by customer name', function (): void {
+    $match = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01098765432',
+        'name' => 'أحمد محمود',
+    ]);
+    $other = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01111111111',
+        'name' => 'سارة علي',
+    ]);
+
+    $matchedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $match->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $other->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?customer_name='.urlencode('محمود'))
+        ->assertOk();
+
+    expect($response->json('data'))->toHaveCount(1)
+        ->and($response->json('data.0.id'))->toBe($matchedOrder->id)
+        ->and($response->json('data.0.customer.name'))->toBe('أحمد محمود');
+});
+
+it('requires both phone and customer name when both filters are sent', function (): void {
+    $ahmed = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01098765432',
+        'name' => 'أحمد محمود',
+    ]);
+    $sameName = Customer::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'phone' => '01111111111',
+        'name' => 'أحمد علي',
+    ]);
+
+    $matchedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $ahmed->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'customer_id' => $sameName->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?phone=010987&customer_name='.urlencode('أحمد'))
+        ->assertOk();
+
+    expect($response->json('data'))->toHaveCount(1)
+        ->and($response->json('data.0.id'))->toBe($matchedOrder->id);
+});

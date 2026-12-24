@@ -60,6 +60,23 @@ final class PhoneNormalizer
         return '+'.$digits;
     }
 
+    /**
+     * Phones are stored as +20…; strip the local trunk "0" / country code so "0100…" still matches.
+     */
+    public static function searchFragment(string $input): string
+    {
+        $input = strtr($input, self::LOCALIZED_DIGITS);
+        $digits = preg_replace('/\D/', '', $input) ?? '';
+
+        if ($digits === '') {
+            return $input;
+        }
+
+        $fragment = preg_replace('/^(?:0020|20|0)/', '', $digits) ?? $digits;
+
+        return $fragment !== '' ? $fragment : $digits;
+    }
+
     public static function isValid(?string $phone, bool $mobileOnly = false): bool
     {
         $normalized = self::normalize($phone);

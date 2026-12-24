@@ -36,6 +36,16 @@ it('returns null for blank input', function (?string $input): void {
     expect(PhoneNormalizer::normalize($input))->toBeNull();
 })->with([null, '', '   ']);
 
+it('builds a phone search fragment from local and stored formats', function (string $input, string $expected): void {
+    expect(PhoneNormalizer::searchFragment($input))->toBe($expected);
+})->with([
+    ['01098765432', '1098765432'],
+    ['+201098765432', '1098765432'],
+    ['010987', '10987'],
+    ['٠١٠٩٨٧', '10987'],
+    ['not-a-phone', 'not-a-phone'],
+]);
+
 it('validates phones', function (string $input, bool $any, bool $mobile): void {
     expect(PhoneNormalizer::isValid($input))->toBe($any)
         ->and(PhoneNormalizer::isValid($input, mobileOnly: true))->toBe($mobile);

@@ -3963,6 +3963,8 @@ Index — orders
 | `table_id` | `nullable, integer` |
 | `channel` | `nullable, in:dine_in,qr,whatsapp,talabat,elmenus,own_delivery` |
 | `fulfillment_type` | `nullable, in:dine_in,takeaway,delivery` |
+| `phone` | `nullable, string, max:20` |
+| `customer_name` | `nullable, string, max:100` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
 

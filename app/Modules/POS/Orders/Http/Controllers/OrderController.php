@@ -16,6 +16,7 @@ use App\Modules\POS\Tables\Models\FloorTable;
 use App\Shared\Support\Audit\AuditLogger;
 use App\Shared\Support\Authorization\BranchAccess;
 use App\Shared\Support\Http\Resources\ApiResponse;
+use App\Shared\Support\Phone\PhoneNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use InvalidArgumentException;
@@ -44,7 +45,17 @@ class OrderController extends Controller
             ->when($validated['table_id'] ?? null, fn ($q, $id) => $q->where('floor_table_id', $id))
             ->when($validated['channel'] ?? null, fn ($q, $c) => $q->where('channel', $c))
             ->when($validated['fulfillment_type'] ?? null, fn ($q, $type) => $q->where('fulfillment_type', $type))
-            ->with(['items', 'table', 'waiter', 'district', 'payment.splits', 'adjustments'])
+            ->when($validated['phone'] ?? null, function ($q, string $phone): void {
+                $q->whereHas('customer', fn ($customer) => $customer->where(
+                    'phone',
+                    'like',
+                    '%'.PhoneNormalizer::searchFragment($phone).'%',
+                ));
+            })
+            ->when($validated['customer_name'] ?? null, function ($q, string $name): void {
+                $q->whereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$name.'%'));
+            })
+            ->with(['items', 'table', 'waiter', 'customer', 'district', 'payment.splits', 'adjustments'])
             ->orderByDesc('created_at')
             ->paginate((int) ($validated['per_page'] ?? 25));
 

@@ -9582,7 +9582,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/orders?status=active&branch_id=%7B%7Bbranch_id%7D%7D&business_day_id=1&table_id=1&channel=dine_in&fulfillment_type=dine_in&per_page=25&page=1",
+                                    "raw": "{{base_url}}/orders?status=active&branch_id=%7B%7Bbranch_id%7D%7D&business_day_id=1&table_id=1&channel=dine_in&fulfillment_type=dine_in&phone=%2B201012345678&customer_name=%D8%A3%D8%AD%D9%85%D8%AF+%D9%85%D8%AD%D9%85%D9%88%D8%AF&per_page=25&page=1",
                                     "host": [
                                         "{{base_url}}"
                                     ],
@@ -9619,6 +9619,16 @@
                                             "key": "fulfillment_type",
                                             "value": "dine_in",
                                             "description": "nullable, in:dine_in,takeaway,delivery"
+                                        },
+                                        {
+                                            "key": "phone",
+                                            "value": "+201012345678",
+                                            "description": "nullable, string, max:20"
+                                        },
+                                        {
+                                            "key": "customer_name",
+                                            "value": "أحمد محمود",
+                                            "description": "nullable, string, max:100"
                                         },
                                         {
                                             "key": "per_page",
