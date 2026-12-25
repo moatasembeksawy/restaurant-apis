@@ -475,6 +475,7 @@ class OfflineSnapshotService
 
         return [
             'id' => $shift->id,
+            'number' => (int) $shift->number,
             'branch_id' => $shift->branch_id,
             'business_day_id' => $shift->business_day_id,
             'clock_in' => $shift->clock_in,

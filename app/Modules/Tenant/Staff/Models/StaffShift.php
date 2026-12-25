@@ -12,13 +12,17 @@ use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
 use App\Modules\Tenant\Finance\Models\CashMovement;
 use App\Modules\Tenant\Models\Branch;
 use App\Shared\Domain\Models\BaseModel;
+use App\Shared\Support\Traits\AssignsTenantNumber;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StaffShift extends BaseModel
 {
+    use AssignsTenantNumber;
+
     protected $fillable = [
         'tenant_id',
+        'number',
         'branch_id',
         'business_day_id',
         'user_id',
@@ -38,12 +42,14 @@ class StaffShift extends BaseModel
      *     opening_float: 'decimal:2',
      *     closing_cash_count: 'decimal:2',
      *     expected_cash: 'decimal:2',
-     *     cash_variance: 'decimal:2'
+     *     cash_variance: 'decimal:2',
+     *     number: 'integer'
      * }
      */
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'clock_in' => 'datetime',
             'clock_out' => 'datetime',
             'opening_float' => 'decimal:2',

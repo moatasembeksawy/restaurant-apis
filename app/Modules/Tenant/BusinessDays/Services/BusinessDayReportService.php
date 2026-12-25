@@ -91,6 +91,7 @@ class BusinessDayReportService
             ->get()
             ->map(fn (StaffShift $shift): array => [
                 'id' => $shift->id,
+                'number' => (int) $shift->number,
                 'user_id' => $shift->user_id,
                 'user_name' => $shift->user?->name,
                 'user_role' => $shift->user?->role,

@@ -10,6 +10,7 @@ use App\Modules\Tenant\Staff\Models\StaffShift;
 use App\Shared\Support\Audit\AuditLogger;
 use App\Shared\Support\Authorization\BranchAccess;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class StaffShiftService
@@ -121,14 +122,15 @@ class StaffShiftService
         BranchAccess::assertCanAccess($user, (int) $branchId);
         $businessDay = $this->businessDays->resolveOrOpen((int) $branchId, $user);
 
-        $shift = StaffShift::create([
+        $shift = DB::transaction(fn (): StaffShift => StaffShift::create([
+            'tenant_id' => $user->tenant_id,
             'branch_id' => $branchId,
             'business_day_id' => $businessDay->id,
             'user_id' => $user->id,
             'clock_in' => now(),
             'notes' => $notes,
             'opening_float' => $openingFloat ?? 0,
-        ]);
+        ]));
 
         AuditLogger::log('staff_shift.clock_in', $shift, [
             'user_id' => $user->id,
@@ -176,6 +178,7 @@ class StaffShiftService
     {
         $payload = [
             'id' => $shift->id,
+            'number' => (int) $shift->number,
             'user_id' => $shift->user_id,
             'user_name' => $shift->user?->name,
             'user_role' => $shift->user?->role,

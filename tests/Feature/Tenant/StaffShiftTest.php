@@ -27,6 +27,7 @@ it('clocks staff in and out', function (): void {
         ->postJson('/api/v1/staff/shifts/clock-in', ['notes' => 'Morning shift'])
         ->assertCreated()
         ->assertJsonPath('data.is_active', true)
+        ->assertJsonPath('data.number', 1)
         ->assertJsonPath('data.user_id', $this->cashier->id);
 
     expect($clockIn->json('data.business_day_id'))->not->toBeNull();
@@ -42,6 +43,11 @@ it('clocks staff in and out', function (): void {
     expect($clockIn->json('data.id'))->toBe(
         StaffShift::query()->where('user_id', $this->cashier->id)->value('id'),
     );
+
+    $this->withToken($this->token)
+        ->postJson('/api/v1/staff/shifts/clock-in')
+        ->assertCreated()
+        ->assertJsonPath('data.number', 2);
 });
 
 it('lists active shifts for the branch', function (): void {
@@ -81,6 +87,30 @@ it('rejects double clock-in', function (): void {
         ->postJson('/api/v1/staff/shifts/clock-in')
         ->assertUnprocessable()
         ->assertJsonPath('errors.0.code', 'SHIFT_CLOCK_IN_FAILED');
+});
+
+it('starts shift numbers at 1 for each tenant', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/staff/shifts/clock-in')
+        ->assertCreated()
+        ->assertJsonPath('data.number', 1);
+
+    $otherTenant = Tenant::factory()->create(['plan' => 'pro', 'status' => 'active']);
+    $otherBranch = Branch::factory()->create(['tenant_id' => $otherTenant->id]);
+    $otherCashier = User::factory()->create([
+        'tenant_id' => $otherTenant->id,
+        'branch_id' => $otherBranch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    app()->instance('tenant', $otherTenant);
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($otherCashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/staff/shifts/clock-in')
+        ->assertCreated()
+        ->assertJsonPath('data.number', 1);
 });
 
 it('blocks staff shifts on starter plan', function (): void {
