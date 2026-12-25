@@ -55,7 +55,13 @@ class OrderController extends Controller
             ->when($validated['customer_name'] ?? null, function ($q, string $name): void {
                 $q->whereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$name.'%'));
             })
-            ->with(['items', 'table', 'waiter', 'customer', 'district', 'payment.splits', 'adjustments'])
+            ->when($validated['rider_id'] ?? null, fn ($q, $id) => $q->where('rider_id', $id))
+            ->when($request->has('has_rider'), function ($q) use ($request): void {
+                $request->boolean('has_rider')
+                    ? $q->whereNotNull('rider_id')
+                    : $q->whereNull('rider_id');
+            })
+            ->with(['items', 'table', 'waiter', 'customer', 'rider', 'district', 'payment.splits', 'adjustments'])
             ->orderByDesc('created_at')
             ->paginate((int) ($validated['per_page'] ?? 25));
 

@@ -3971,6 +3971,8 @@ Index — orders
 | `fulfillment_type` | `nullable, in:dine_in,takeaway,delivery` |
 | `phone` | `nullable, string, max:20` |
 | `customer_name` | `nullable, string, max:100` |
+| `rider_id` | `nullable, integer` |
+| `has_rider` | `nullable, boolean` |
 | `per_page` | `nullable, integer, min:1, max:100` |
 | `page` | `nullable, integer, min:1` |
 

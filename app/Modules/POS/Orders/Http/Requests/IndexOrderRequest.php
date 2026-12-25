@@ -23,6 +23,8 @@ class IndexOrderRequest extends ApiFormRequest
             'fulfillment_type' => ['nullable', 'in:dine_in,takeaway,delivery'],
             'phone' => ['nullable', 'string', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:100'],
+            'rider_id' => ['nullable', 'integer'],
+            'has_rider' => ['nullable', 'boolean'],
         ], $this->paginationRules());
     }
 }

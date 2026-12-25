@@ -1120,6 +1120,97 @@ it('filters orders by customer name', function (): void {
         ->and($response->json('data.0.customer.name'))->toBe('أحمد محمود');
 });
 
+it('filters orders by rider', function (): void {
+    $rider = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'rider',
+        'is_active' => true,
+        'name' => 'كريم',
+    ]);
+    $otherRider = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'rider',
+        'is_active' => true,
+    ]);
+
+    $matchedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'rider_id' => $rider->id,
+        'delivery_status' => 'assigned',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'rider_id' => $otherRider->id,
+        'delivery_status' => 'assigned',
+    ]);
+    Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'rider_id' => null,
+        'delivery_status' => 'pending',
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?rider_id='.$rider->id)
+        ->assertOk();
+
+    expect($response->json('data'))->toHaveCount(1)
+        ->and($response->json('data.0.id'))->toBe($matchedOrder->id)
+        ->and($response->json('data.0.rider_id'))->toBe($rider->id)
+        ->and($response->json('data.0.rider.id'))->toBe($rider->id)
+        ->and($response->json('data.0.rider.name'))->toBe('كريم');
+});
+
+it('filters orders that have a rider assigned', function (): void {
+    $rider = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'rider',
+        'is_active' => true,
+    ]);
+
+    $assignedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'rider_id' => $rider->id,
+        'delivery_status' => 'assigned',
+    ]);
+    $unassignedOrder = Order::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'channel' => 'own_delivery',
+        'fulfillment_type' => 'delivery',
+        'rider_id' => null,
+        'delivery_status' => 'pending',
+    ]);
+
+    $withRider = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?has_rider=1')
+        ->assertOk();
+
+    expect($withRider->json('data'))->toHaveCount(1)
+        ->and($withRider->json('data.0.id'))->toBe($assignedOrder->id);
+
+    $withoutRider = $this->withToken($this->token)
+        ->getJson('/api/v1/orders?has_rider=0')
+        ->assertOk();
+
+    expect($withoutRider->json('data'))->toHaveCount(1)
+        ->and($withoutRider->json('data.0.id'))->toBe($unassignedOrder->id);
+});
+
 it('requires both phone and customer name when both filters are sent', function (): void {
     $ahmed = Customer::factory()->create([
         'tenant_id' => $this->tenant->id,
