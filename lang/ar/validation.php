@@ -238,6 +238,7 @@ return [
         'service_charge_rate' => 'نسبة رسوم الخدمة',
         'discount_type' => 'نوع الخصم',
         'discount_value' => 'قيمة الخصم',
+        'discount_reason' => 'سبب الخصم',
         'coupon_code' => 'رمز القسيمة',
         'payment_method' => 'طريقة الدفع',
         'reference' => 'المرجع',

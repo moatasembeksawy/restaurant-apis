@@ -2056,6 +2056,9 @@ POS or kitchen appends idempotent operations to the LAN event log. Kitchen displ
 | `operations.*.payload.customer_name` | `nullable, string, max:100` |
 | `operations.*.payload.customer_phone` | `nullable, string, max:20` |
 | `operations.*.payload.coupon_code` | `nullable, string, max:50` |
+| `operations.*.payload.discount_type` | `nullable, in:percentage,fixed` |
+| `operations.*.payload.discount_value` | `nullable, numeric, min:0, required_with:operations.*.payload.discount_type` |
+| `operations.*.payload.discount_reason` | `nullable, string, max:255` |
 | `operations.*.payload.status` | `nullable, in:active,cooking,ready,completed,cancelled` |
 | `operations.*.payload.client_item_id` | `nullable, uuid` |
 | `operations.*.payload.client_payment_id` | `nullable, uuid` |
@@ -3839,6 +3842,9 @@ Upload up to 100 queued offline operations. Supported types: order.created, orde
 | `operations.*.payload.customer_name` | `nullable, string, max:100` |
 | `operations.*.payload.customer_phone` | `nullable, string, max:20` |
 | `operations.*.payload.coupon_code` | `nullable, string, max:50` |
+| `operations.*.payload.discount_type` | `nullable, in:percentage,fixed` |
+| `operations.*.payload.discount_value` | `nullable, numeric, min:0, required_with:operations.*.payload.discount_type` |
+| `operations.*.payload.discount_reason` | `nullable, string, max:255` |
 | `operations.*.payload.status` | `nullable, in:active,cooking,ready,completed,cancelled` |
 | `operations.*.payload.client_item_id` | `nullable, uuid` |
 | `operations.*.payload.client_payment_id` | `nullable, uuid` |
@@ -3972,7 +3978,7 @@ Index — orders
 
 #### `POST` /api/v1/orders
 
-Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes "name - size". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.
+Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. Cashiers with payments.discount may send discount_type (percentage or fixed), discount_value, and discount_reason; the discount applies to the product subtotal before VAT and service, and stacks after offers and coupons. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes "name - size". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.
 
 - **Auth:** Bearer token + tenant header
 - **Permissions:** `orders.create`
@@ -3981,54 +3987,7 @@ Create a new order with line items (dine-in, delivery, aggregator, etc.). Sendin
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `branch_id` | `required, integer` |
-| `floor_table_id` | `nullable, integer` |
-| `channel` | `required, in:dine_in,qr,whatsapp,talabat,elmenus,own_delivery` |
-| `fulfillment_type` | `nullable, in:dine_in,takeaway,delivery` |
-| `notes` | `nullable, string` |
-| `delivery_address` | `nullable, string, max:500` |
-| `delivery_fee` | `nullable, numeric, min:0` |
-| `customer_id` | `nullable, integer, exists:customers,id` |
-| `customer_address_id` | `nullable, integer, exists:customer_addresses,id` |
-| `district_id` | `nullable, integer, exists:districts,id` |
-| `coupon_code` | `nullable, string, max:50` |
-| `items` | `required, array, min:1` |
-| `items.*.menu_item_id` | `required_without:items.*.package_id, nullable, integer` |
-| `items.*.package_id` | `required_without:items.*.menu_item_id, nullable, integer` |
-| `items.*.quantity` | `required, integer, min:1` |
-| `items.*.notes` | `nullable, string` |
-| `items.*.menu_item_ids` | `nullable, array` |
-| `items.*.menu_item_ids.*` | `integer` |
-| `items.*.slots` | `nullable, array` |
-| `items.*.selections` | `nullable, array` |
-| `items.*.selections.*.slot_id` | `nullable, integer` |
-| `items.*.selections.*.id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections` | `nullable, array` |
-| `items.*.package_selections.*.slot_id` | `nullable, integer` |
-| `items.*.package_selections.*.id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_ids` | `nullable, array` |
-| `items.*.package_selections.*.menu_item_ids.*` | `integer` |
-| `items.*.package_selections.*.quantity` | `nullable, integer, min:1` |
-| `items.*.slots.*.slot_id` | `nullable, integer` |
-| `items.*.slots.*.id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_ids` | `nullable, array` |
-| `items.*.slots.*.menu_item_ids.*` | `integer` |
-| `items.*.selections.*.part_id` | `nullable, integer` |
-| `items.*.selections.*.ingredient_id` | `nullable, integer` |
-| `items.*.selections.*.quantity` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.weight` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.grams` | `nullable, numeric, min:0.0001` |
-| `items.*.selections.*.menu_item_size_id` | `nullable, integer` |
-| `items.*.menu_item_size_id` | `nullable, integer` |
-| `items.*.package_selections.*.menu_item_size_id` | `nullable, integer` |
-| `items.*.slots.*.menu_item_size_id` | `nullable, integer` |
+_None_
 
 ```json
 {
@@ -4109,32 +4068,10 @@ Update — orders/{order}
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `floor_table_id` | `nullable, integer` |
-| `channel` | `sometimes, in:dine_in,qr,whatsapp,talabat,elmenus,own_delivery` |
-| `fulfillment_type` | `sometimes, in:dine_in,takeaway,delivery` |
-| `notes` | `nullable, string` |
-| `delivery_address` | `nullable, string, max:500` |
-| `delivery_fee` | `nullable, numeric, min:0` |
-| `customer_id` | `nullable, integer, exists:customers,id` |
-| `customer_address_id` | `nullable, integer, exists:customer_addresses,id` |
-| `district_id` | `nullable, integer, exists:districts,id` |
-| `coupon_code` | `nullable, string, max:50` |
+_None_
 
 ```json
-{
-    "floor_table_id": "{{table_id}}",
-    "channel": "dine_in",
-    "fulfillment_type": "dine_in",
-    "notes": "بدون بصل",
-    "delivery_address": "١٢ شارع التحرير، الدقي، الجيزة",
-    "delivery_fee": 15.5,
-    "customer_id": "{{customer_id}}",
-    "customer_address_id": 1,
-    "district_id": 1,
-    "coupon_code": "مثال"
-}
+{}
 ```
 
 ---
@@ -4150,32 +4087,10 @@ Update — orders/{order}
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `floor_table_id` | `nullable, integer` |
-| `channel` | `sometimes, in:dine_in,qr,whatsapp,talabat,elmenus,own_delivery` |
-| `fulfillment_type` | `sometimes, in:dine_in,takeaway,delivery` |
-| `notes` | `nullable, string` |
-| `delivery_address` | `nullable, string, max:500` |
-| `delivery_fee` | `nullable, numeric, min:0` |
-| `customer_id` | `nullable, integer, exists:customers,id` |
-| `customer_address_id` | `nullable, integer, exists:customer_addresses,id` |
-| `district_id` | `nullable, integer, exists:districts,id` |
-| `coupon_code` | `nullable, string, max:50` |
+_None_
 
 ```json
-{
-    "floor_table_id": "{{table_id}}",
-    "channel": "dine_in",
-    "fulfillment_type": "dine_in",
-    "notes": "بدون بصل",
-    "delivery_address": "١٢ شارع التحرير، الدقي، الجيزة",
-    "delivery_fee": 15.5,
-    "customer_id": "{{customer_id}}",
-    "customer_address_id": 1,
-    "district_id": 1,
-    "coupon_code": "مثال"
-}
+{}
 ```
 
 ---
@@ -4345,54 +4260,10 @@ Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optio
 
 **Request body**
 
-| Parameter | Rules |
-|-----------|-------|
-| `method` | `required, in:"cash","card","vodafone_cash","instapay","meeza","valu","split","visa","credit_card","creditcard"` |
-| `amount` | `required, numeric, min:0` |
-| `cash_tendered` | `nullable, numeric, min:0` |
-| `discount_type` | `nullable, in:percentage,fixed` |
-| `discount_value` | `nullable, numeric, min:0, required_with:discount_type` |
-| `discount_reason` | `nullable, string, max:255` |
-| `reference` | `nullable, string, max:100` |
-| `splits` | `required_if:method,split, array, min:2` |
-| `splits.*.method` | `required, in:"cash","card","vodafone_cash","instapay","meeza","valu","visa","credit_card","creditcard"` |
-| `splits.*.amount` | `required, numeric, min:0.01` |
-| `splits.*.reference` | `nullable, string, max:100` |
-| `loyalty_points` | `nullable, integer, min:1` |
-| `delivery_address` | `nullable, string, max:500` |
-| `delivery_fee` | `nullable, numeric, min:0` |
-| `customer_id` | `nullable, integer, exists:customers,id` |
-| `customer_address_id` | `nullable, integer, exists:customer_addresses,id` |
-| `district_id` | `nullable, integer, exists:districts,id` |
+_None_
 
 ```json
-{
-    "method": "\"cash\"",
-    "amount": 45,
-    "cash_tendered": 1,
-    "discount_type": "percentage",
-    "discount_value": 1,
-    "discount_reason": "خصم موظف",
-    "reference": "مثال",
-    "splits": [
-        {
-            "method": "cash",
-            "amount": 25,
-            "reference": "مثال"
-        },
-        {
-            "method": "vodafone_cash",
-            "amount": 20,
-            "reference": "مثال"
-        }
-    ],
-    "loyalty_points": 50,
-    "delivery_address": "١٢ شارع التحرير، الدقي، الجيزة",
-    "delivery_fee": 15.5,
-    "customer_id": "{{customer_id}}",
-    "customer_address_id": 1,
-    "district_id": 1
-}
+{}
 ```
 
 ---

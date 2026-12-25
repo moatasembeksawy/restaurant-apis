@@ -629,7 +629,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. Cashiers with payments.discount may send discount_type (percentage or fixed), discount_value, and discount_reason; the discount applies to the product subtotal before VAT and service, and stacks after offers and coupons. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
@@ -701,16 +701,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50,\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -9741,7 +9732,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
+                                "description": "Create a new order with line items (dine-in, delivery, aggregator, etc.). Sending customer_address_id or district_id fills delivery_fee from the district unless delivery_fee is sent. Cashiers with payments.discount may send discount_type (percentage or fixed), discount_value, and discount_reason; the discount applies to the product subtotal before VAT and service, and stacks after offers and coupons. For an item with sizes, send menu_item_size_id; without it the default size is sold. The line stores menu_item_size_id and size_name_ar, and item_name_ar becomes \"name - size\". For an item with parts, send selections: part_id plus menu_item_id(s), or ingredient_id and quantity (grams) for a weight part. No selections uses the defaults. Package selections may add menu_item_size_id to pick a sized option.\n\nAuth: Bearer token + tenant header",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"branch_id\": \"{{branch_id}}\",\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": \"{{customer_address_id}}\",\n    \"district_id\": \"{{district_id}}\",\n    \"coupon_code\": \"مثال\",\n    \"items\": [\n        {\n            \"menu_item_id\": \"{{menu_item_id}}\",\n            \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n            \"quantity\": 2,\n            \"notes\": \"كشري\",\n            \"selections\": [\n                {\n                    \"part_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\"\n                },\n                {\n                    \"part_id\": 2,\n                    \"ingredient_id\": \"{{ingredient_id}}\",\n                    \"quantity\": 610\n                }\n            ]\n        },\n        {\n            \"package_id\": \"{{package_id}}\",\n            \"quantity\": 1,\n            \"notes\": \"وجبة\",\n            \"selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\"\n                }\n            ],\n            \"package_selections\": [\n                {\n                    \"slot_id\": 1,\n                    \"menu_item_id\": \"{{menu_item_id}}\",\n                    \"menu_item_size_id\": \"{{menu_item_size_id}}\",\n                    \"quantity\": 1\n                }\n            ]\n        }\n    ]\n}",
@@ -9780,7 +9771,7 @@
                             ]
                         },
                         {
-                            "name": "PUT · Update order notes",
+                            "name": "PUT · Update an open order, including notes, fulfillment, coupon, and a cashier discount. Send discount_type null to remove a manual discount. Applying or changing a discount requires payments.discount.",
                             "request": {
                                 "method": "PUT",
                                 "header": [
@@ -9812,16 +9803,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — orders/{order}\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1,\n    \"coupon_code\": \"مثال\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Update — orders/{order}\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -9839,7 +9821,7 @@
                             ]
                         },
                         {
-                            "name": "PATCH · Update order notes",
+                            "name": "PATCH · Update an open order, including notes, fulfillment, coupon, and a cashier discount. Send discount_type null to remove a manual discount. Applying or changing a discount requires payments.discount.",
                             "request": {
                                 "method": "PATCH",
                                 "header": [
@@ -9871,16 +9853,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Update — orders/{order}\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"floor_table_id\": \"{{table_id}}\",\n    \"channel\": \"dine_in\",\n    \"fulfillment_type\": \"dine_in\",\n    \"notes\": \"بدون بصل\",\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1,\n    \"coupon_code\": \"مثال\"\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Update — orders/{order}\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {
@@ -10351,16 +10324,7 @@
                                     ],
                                     "query": []
                                 },
-                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header",
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n    \"method\": \"\\\"cash\\\"\",\n    \"amount\": 45,\n    \"cash_tendered\": 1,\n    \"discount_type\": \"percentage\",\n    \"discount_value\": 1,\n    \"discount_reason\": \"خصم موظف\",\n    \"reference\": \"مثال\",\n    \"splits\": [\n        {\n            \"method\": \"cash\",\n            \"amount\": 25,\n            \"reference\": \"مثال\"\n        },\n        {\n            \"method\": \"vodafone_cash\",\n            \"amount\": 20,\n            \"reference\": \"مثال\"\n        }\n    ],\n    \"loyalty_points\": 50,\n    \"delivery_address\": \"١٢ شارع التحرير، الدقي، الجيزة\",\n    \"delivery_fee\": 15.5,\n    \"customer_id\": \"{{customer_id}}\",\n    \"customer_address_id\": 1,\n    \"district_id\": 1\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
+                                "description": "Settle payment for an open order (cash, card, Vodafone Cash, split, etc.). Optional delivery_address and delivery_fee are applied before the total is checked. district_id is not required; when delivery_fee is sent it is used even if a district is also sent.\n\nAuth: Bearer token + tenant header"
                             },
                             "event": [
                                 {

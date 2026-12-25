@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Orders\Http\Requests;
 
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Modules\POS\Orders\Support\OrderLineSelectionRules;
 use App\Shared\Support\Http\Requests\ApiFormRequest;
 
@@ -24,6 +25,7 @@ class StoreOrderRequest extends ApiFormRequest
             'customer_address_id' => ['nullable', 'integer', 'exists:customer_addresses,id'],
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
+            ...ManualOrderDiscount::rules($this->input('discount_type')),
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_item_id' => ['required_without:items.*.package_id', 'nullable', 'integer'],
             'items.*.package_id' => ['required_without:items.*.menu_item_id', 'nullable', 'integer'],

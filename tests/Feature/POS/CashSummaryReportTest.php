@@ -86,3 +86,49 @@ it('rolls split payments into each child method', function (): void {
     expect((float) $response->json('data.total_cash'))->toBe(300.0);
     expect((float) $response->json('data.total_all_methods'))->toBe(350.0);
 });
+
+it('totals discounts from paid orders, including discounts given at order create', function (): void {
+    $createDiscountOrder = Order::factory()->paid()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'subtotal' => 100.00,
+        'discount' => 10.00,
+        'discount_type' => 'percentage',
+        'discount_value' => 10,
+        'total' => 90.00,
+        'created_at' => now(),
+    ]);
+
+    Payment::create([
+        'tenant_id' => $this->tenant->id,
+        'order_id' => $createDiscountOrder->id,
+        'cashier_id' => $this->manager->id,
+        'method' => 'cash',
+        'amount' => 90.00,
+    ]);
+
+    $paymentDiscountOrder = Order::factory()->paid()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'subtotal' => 100.00,
+        'discount' => 25.00,
+        'total' => 75.00,
+        'created_at' => now(),
+    ]);
+
+    Payment::create([
+        'tenant_id' => $this->tenant->id,
+        'order_id' => $paymentDiscountOrder->id,
+        'cashier_id' => $this->manager->id,
+        'method' => 'cash',
+        'amount' => 75.00,
+        'discount_type' => 'fixed',
+        'discount_value' => 25,
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->getJson('/api/v1/reports/cash-summary?date=2026-09-13')
+        ->assertOk();
+
+    expect((float) $response->json('data.total_discounts'))->toBe(35.0);
+});

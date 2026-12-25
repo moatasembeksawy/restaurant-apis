@@ -57,7 +57,7 @@ class ReportController extends Controller
         $branchId = BranchAccess::filterBranchId($request->user(), $validated['branch_id'] ?? null);
 
         $payments = Payment::query()
-            ->with('splits')
+            ->with(['splits', 'order'])
             ->whereHas('order', fn ($q) => $q
                 ->whereDate('created_at', $date)
                 ->when($branchId, fn ($q2, $id) => $q2->where('branch_id', $id))
@@ -89,7 +89,7 @@ class ReportController extends Controller
             'by_method' => $byMethod,
             'total_cash' => $byMethod['cash']['total'] ?? 0,
             'total_all_methods' => round((float) $payments->sum('amount'), 2),
-            'total_discounts' => $payments->whereNotNull('discount_value')->sum('discount_value'),
+            'total_discounts' => round((float) $payments->sum(fn (Payment $payment): float => (float) $payment->order?->discount), 2),
         ]));
     }
 

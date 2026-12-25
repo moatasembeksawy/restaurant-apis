@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\POS\Orders\Services;
 
+use App\Models\User;
 use App\Modules\Delivery\Customers\Models\Customer;
 use App\Modules\POS\Orders\Models\Order;
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Modules\POS\Orders\Support\OrderCharges;
 use App\Modules\POS\Orders\Support\OrderDeliveryDestination;
 use App\Modules\POS\Orders\Support\OrderFulfillment;
@@ -28,7 +30,10 @@ class OrderUpdateService
      *     customer_id?: int|null,
      *     customer_address_id?: int|null,
      *     district_id?: int|null,
-     *     coupon_code?: string|null
+     *     coupon_code?: string|null,
+     *     discount_type?: string|null,
+     *     discount_value?: float|int|string|null,
+     *     discount_reason?: string|null
      * }  $data
      */
     public function update(Order $order, array $data): Order
@@ -149,6 +154,31 @@ class OrderUpdateService
                 $attributes['coupon_code'] = $code === '' ? null : $code;
             }
 
+            $discountTouched = array_key_exists('discount_type', $data)
+                || array_key_exists('discount_value', $data)
+                || array_key_exists('discount_reason', $data);
+
+            if ($discountTouched) {
+                $user = auth()->user();
+                ManualOrderDiscount::assertCanApply($user instanceof User ? $user : null);
+
+                $type = array_key_exists('discount_type', $data)
+                    ? (is_string($data['discount_type']) ? $data['discount_type'] : null)
+                    : $order->discount_type;
+                $keepStoredValue = $type !== null && $type === $order->discount_type;
+                $value = array_key_exists('discount_value', $data)
+                    ? $data['discount_value']
+                    : ($keepStoredValue ? $order->discount_value : null);
+                $reason = array_key_exists('discount_reason', $data)
+                    ? (is_string($data['discount_reason']) ? $data['discount_reason'] : null)
+                    : $order->discount_reason;
+
+                ManualOrderDiscount::assign($order, $type, $value, $reason);
+                $attributes['discount_type'] = $order->discount_type;
+                $attributes['discount_value'] = $order->discount_value;
+                $attributes['discount_reason'] = $order->discount_reason;
+            }
+
             $requiresTracking = OrderFulfillment::requiresDeliveryTracking($fulfillmentType);
             if ($requiresTracking && $order->delivery_status === null) {
                 $attributes['delivery_status'] = 'pending';
@@ -175,9 +205,10 @@ class OrderUpdateService
                 'channel' => $order->channel,
                 'fulfillment_type' => $order->fulfillment_type,
                 'floor_table_id' => $order->floor_table_id,
+                ...($discountTouched ? ManualOrderDiscount::auditContext($order) : []),
             ]);
 
-            return $order->fresh(['items', 'table', 'waiter', 'customer', 'district', 'customerAddress.district', 'payment.splits']) ?? $order;
+            return $order->fresh(['items', 'table', 'waiter', 'customer', 'district', 'customerAddress.district', 'payment.splits', 'adjustments']) ?? $order;
         });
     }
 

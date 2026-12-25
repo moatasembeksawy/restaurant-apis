@@ -9,6 +9,7 @@ use App\Modules\Delivery\Customers\Models\Customer;
 use App\Modules\Delivery\WhatsApp\Jobs\SendWhatsAppNotificationJob;
 use App\Modules\POS\Orders\Events\OrderPlaced;
 use App\Modules\POS\Orders\Models\Order;
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Modules\POS\Orders\Support\OrderCharges;
 use App\Modules\POS\Orders\Support\OrderDeliveryDestination;
 use App\Modules\POS\Orders\Support\OrderFulfillment;
@@ -56,6 +57,9 @@ class OrderPlacementService
         ?string $clientOrderId = null,
         ?string $sourceDeviceId = null,
         ?CarbonInterface $offlineCreatedAt = null,
+        ?string $discountType = null,
+        ?float $discountValue = null,
+        ?string $discountReason = null,
     ): Order {
         $this->planLimits->check('orders');
 
@@ -144,6 +148,16 @@ class OrderPlacementService
             ? strtoupper(trim($couponCode))
             : null;
 
+        $manualDiscount = ManualOrderDiscount::normalize($discountType, $discountValue, $discountReason);
+
+        if ($manualDiscount['type'] !== null) {
+            ManualOrderDiscount::assertCanApply($user instanceof User ? $user : null);
+        }
+
+        $discountType = $manualDiscount['type'];
+        $discountValue = $manualDiscount['value'];
+        $discountReason = $manualDiscount['reason'];
+
         $order = DB::transaction(function () use (
             $branchId,
             $floorTableId,
@@ -165,6 +179,9 @@ class OrderPlacementService
             $items,
             $businessDay,
             $staffShiftId,
+            $discountType,
+            $discountValue,
+            $discountReason,
         ): Order {
             $orderNumber = $this->businessDays->allocateOrderNumber($businessDay);
             $order = Order::create([
@@ -181,6 +198,9 @@ class OrderPlacementService
                 'fulfillment_type' => $fulfillmentType,
                 'notes' => $notes,
                 'coupon_code' => $normalizedCoupon,
+                'discount_type' => $discountType,
+                'discount_value' => $discountValue,
+                'discount_reason' => $discountReason,
                 'delivery_address' => $deliveryAddress,
                 'delivery_fee' => $deliveryFee,
                 'tax_rate' => $charges['tax_rate'],
@@ -221,6 +241,7 @@ class OrderPlacementService
             'fulfillment_type' => $order->fulfillment_type,
             'total' => $order->total,
             'items_count' => $order->items->count(),
+            ...ManualOrderDiscount::auditContext($order),
         ]);
 
         if (

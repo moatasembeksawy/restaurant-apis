@@ -18,6 +18,7 @@ use App\Modules\POS\Offers\Models\OfferRedemption;
 use App\Modules\POS\Offers\Models\OrderAdjustment;
 use App\Modules\POS\Orders\Models\Order;
 use App\Modules\POS\Orders\Services\OrderUpdateService;
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Modules\POS\Tables\Models\FloorTable;
 use App\Modules\Tenant\Models\Tenant;
 use App\Modules\Tenant\Staff\Services\StaffShiftService;
@@ -57,27 +58,17 @@ class PaymentSettlementService
             $order = $this->orders->applyDeliveryAtPayment($order, $validated);
 
             if (! empty($validated['discount_type']) && isset($validated['discount_value'])) {
-                if (! $cashier->hasPermissionTo('payments.discount', 'web')) {
+                if (! $cashier->checkPermissionTo('payments.discount', 'web')) {
                     throw new InvalidArgumentException('You do not have permission to apply a payment discount.');
                 }
 
-                $subtotal = (float) $order->subtotal;
-                $existing = (float) $order->adjustments()
-                    ->where('source', '!=', OrderAdjustment::SOURCE_MANUAL)
-                    ->sum('amount');
-                $computed = $validated['discount_type'] === 'percentage'
-                    ? round($subtotal * ((float) $validated['discount_value'] / 100), 2)
-                    : round((float) $validated['discount_value'], 2);
-                $remaining = max(0.0, round($subtotal - $existing, 2));
-                $discount = min(max(0.0, $computed), $remaining);
-
-                $order->adjustments()->where('source', OrderAdjustment::SOURCE_MANUAL)->delete();
-                $order->adjustments()->create([
-                    'source' => OrderAdjustment::SOURCE_MANUAL,
-                    'offer_id' => null,
-                    'amount' => $discount,
-                    'label' => $validated['discount_reason'] ?? 'Manual discount',
-                ]);
+                ManualOrderDiscount::assign(
+                    $order,
+                    (string) $validated['discount_type'],
+                    $validated['discount_value'],
+                    isset($validated['discount_reason']) ? (string) $validated['discount_reason'] : null,
+                );
+                $order->save();
                 $order->recalculateTotals();
                 $order->refresh();
             }
@@ -190,7 +181,7 @@ class PaymentSettlementService
                 'staff_shift_id' => $staffShiftId,
                 'method' => $payment->method,
                 'amount' => $payment->amount,
-                'discount' => $order->discount,
+                ...ManualOrderDiscount::auditContext($order),
                 'loyalty_points_redeemed' => $loyaltyRedemption['points_redeemed'] ?? null,
                 'split_count' => $method === 'split' ? count($validated['splits']) : null,
             ]);

@@ -580,6 +580,68 @@ it('places an offline delivery order without a customer when only an address is 
         ->and(Customer::query()->count())->toBe(0);
 });
 
+it('applies a cashier discount on an offline order', function (): void {
+    $clientOrderId = (string) Str::uuid();
+
+    $this->withToken($this->cashierToken)
+        ->postJson('/api/v1/offline/sync', [
+            'branch_id' => $this->branch->id,
+            'device_id' => (string) Str::uuid(),
+            'operations' => [[
+                'operation_id' => (string) Str::uuid(),
+                'type' => OfflineOperations::ORDER_CREATED,
+                'occurred_at' => now()->subMinute()->toISOString(),
+                'payload' => [
+                    'client_order_id' => $clientOrderId,
+                    'channel' => 'dine_in',
+                    'discount_type' => 'fixed',
+                    'discount_value' => 10,
+                    'items' => [[
+                        'menu_item_id' => $this->menuItem->id,
+                        'quantity' => 2,
+                    ]],
+                ],
+            ]],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.results.0.disposition', 'applied');
+
+    $order = Order::query()->where('client_order_id', $clientOrderId)->firstOrFail();
+
+    expect((float) $order->discount)->toBe(10.0)
+        ->and($order->discount_type)->toBe('fixed')
+        ->and($order->discount_reason)->toBeNull()
+        ->and((float) $order->total)->toBe(102.6);
+});
+
+it('rejects an offline order discount from a user without payments.discount', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/offline/sync', [
+            'branch_id' => $this->branch->id,
+            'device_id' => (string) Str::uuid(),
+            'operations' => [[
+                'operation_id' => (string) Str::uuid(),
+                'type' => OfflineOperations::ORDER_CREATED,
+                'occurred_at' => now()->subMinute()->toISOString(),
+                'payload' => [
+                    'client_order_id' => (string) Str::uuid(),
+                    'channel' => 'dine_in',
+                    'discount_type' => 'fixed',
+                    'discount_value' => 10,
+                    'items' => [[
+                        'menu_item_id' => $this->menuItem->id,
+                        'quantity' => 1,
+                    ]],
+                ],
+            ]],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.results.0.disposition', 'rejected')
+        ->assertJsonPath('data.results.0.error.code', 'FORBIDDEN');
+
+    expect(Order::query()->count())->toBe(0);
+});
+
 it('rejects an offline card payment', function (): void {
     $clientOrderId = (string) Str::uuid();
 

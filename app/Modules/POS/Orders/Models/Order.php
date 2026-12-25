@@ -10,6 +10,7 @@ use App\Modules\Delivery\Customers\Models\CustomerAddress;
 use App\Modules\POS\Billing\Models\Payment;
 use App\Modules\POS\Offers\Models\OrderAdjustment;
 use App\Modules\POS\Offers\Services\OfferEngine;
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Modules\POS\Orders\Support\OrderCharges;
 use App\Modules\POS\Tables\Models\FloorTable;
 use App\Modules\Tenant\BusinessDays\Models\BusinessDay;
@@ -59,6 +60,9 @@ class Order extends BaseModel
         'delivery_address',
         'subtotal',
         'discount',
+        'discount_type',
+        'discount_value',
+        'discount_reason',
         'delivery_fee',
         'tax_rate',
         'tax',
@@ -74,6 +78,7 @@ class Order extends BaseModel
         return [
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
+            'discount_value' => 'decimal:2',
             'delivery_fee' => 'decimal:2',
             'tax_rate' => 'decimal:2',
             'tax' => 'decimal:2',
@@ -120,6 +125,7 @@ class Order extends BaseModel
         $this->saveQuietly();
 
         app(OfferEngine::class)->sync($this);
+        ManualOrderDiscount::sync($this);
 
         $this->discount = min(
             max(0.0, round((float) $this->adjustments()->sum('amount'), 2)),

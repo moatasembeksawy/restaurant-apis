@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\POS\Billing\Http\Requests;
 
 use App\Modules\POS\Billing\Models\Payment;
+use App\Modules\POS\Orders\Support\ManualOrderDiscount;
 use App\Shared\Support\Http\Requests\ApiFormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,9 +21,7 @@ class SettlePaymentRequest extends ApiFormRequest
             'method' => ['required', Rule::in($methods)],
             'amount' => ['required', 'numeric', 'min:0'],
             'cash_tendered' => ['nullable', 'numeric', 'min:0'],
-            'discount_type' => ['nullable', 'in:percentage,fixed'],
-            'discount_value' => ['nullable', 'numeric', 'min:0', 'required_with:discount_type'],
-            'discount_reason' => ['nullable', 'string', 'max:255'],
+            ...ManualOrderDiscount::rules($this->input('discount_type')),
             'reference' => ['nullable', 'string', 'max:100'],
             'splits' => ['required_if:method,split', 'array', 'min:2'],
             'splits.*.method' => ['required', Rule::in($splitMethods)],

@@ -261,6 +261,7 @@ return [
         'service_charge_rate' => 'service charge rate',
         'discount_type' => 'discount type',
         'discount_value' => 'discount value',
+        'discount_reason' => 'discount reason',
         'coupon_code' => 'coupon code',
         'payment_method' => 'payment method',
         'reference' => 'reference',

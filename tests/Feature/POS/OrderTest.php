@@ -15,6 +15,7 @@ use App\Modules\Tenant\Districts\Models\District;
 use App\Modules\Tenant\Models\Branch;
 use App\Modules\Tenant\Models\Tenant;
 use Illuminate\Support\Facades\Event;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create([
@@ -1152,4 +1153,330 @@ it('requires both phone and customer name when both filters are sent', function 
 
     expect($response->json('data'))->toHaveCount(1)
         ->and($response->json('data.0.id'))->toBe($matchedOrder->id);
+});
+
+it('applies a fixed discount when a cashier creates an order', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $response = $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'fixed',
+            'discount_value' => 20,
+            'discount_reason' => 'خصم موظف',
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 2],
+            ],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.discount_type', 'fixed')
+        ->assertJsonPath('data.discount_reason', 'خصم موظف')
+        ->assertJsonPath('data.adjustments.0.source', 'manual');
+
+    expect((float) $response->json('data.discount'))->toBe(20.0)
+        ->and((float) $response->json('data.total'))->toBe(80.0)
+        ->and((float) $response->json('data.adjustments.0.amount'))->toBe(20.0);
+});
+
+it('applies a percentage discount to the product subtotal before vat and service', function (): void {
+    $this->tenant->update([
+        'tax_rate' => 14,
+        'service_charge_rate' => 12,
+    ]);
+
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $response = $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'fulfillment_type' => 'dine_in',
+            'discount_type' => 'percentage',
+            'discount_value' => 10,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 2],
+            ],
+        ])
+        ->assertCreated();
+
+    expect((float) $response->json('data.subtotal'))->toBe(100.0)
+        ->and((float) $response->json('data.discount'))->toBe(10.0)
+        ->and((float) $response->json('data.service_charge'))->toBe(10.8)
+        ->and((float) $response->json('data.tax'))->toBe(14.11)
+        ->and((float) $response->json('data.total'))->toBe(114.91);
+});
+
+it('recomputes a percentage discount after items are added', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+    $token = $cashier->createToken('test')->plainTextToken;
+
+    $created = $this->withToken($token)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'percentage',
+            'discount_value' => 10,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertCreated();
+
+    expect((float) $created->json('data.discount'))->toBe(5.0);
+
+    $orderId = $created->json('data.id');
+
+    $this->withToken($token)
+        ->postJson("/api/v1/orders/{$orderId}/items", [
+            'menu_item_id' => $this->menuItem->id,
+            'quantity' => 1,
+        ])
+        ->assertCreated();
+
+    $updated = $this->withToken($token)
+        ->getJson("/api/v1/orders/{$orderId}")
+        ->assertOk();
+
+    expect((float) $updated->json('data.subtotal'))->toBe(100.0)
+        ->and((float) $updated->json('data.discount'))->toBe(10.0)
+        ->and((float) $updated->json('data.total'))->toBe(90.0);
+});
+
+it('creates a discounted order without a reason and labels it as a manual discount', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'fixed',
+            'discount_value' => 5,
+            'discount_reason' => null,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.discount_reason', null)
+        ->assertJsonPath('data.adjustments.0.label', 'Manual discount');
+});
+
+it('rejects a percentage discount above 100 on order create', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'percentage',
+            'discount_value' => 150,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.code', 'VALIDATION_ERROR');
+});
+
+it('rejects a discount value without a discount type on order create', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_value' => 10,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertUnprocessable();
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+it('rejects a discount value without a type when the open order has no discount', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+    $token = $cashier->createToken('test')->plainTextToken;
+
+    $orderId = $this->withToken($token)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    $this->withToken($token)
+        ->patchJson("/api/v1/orders/{$orderId}", ['discount_value' => 10])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.code', 'ORDER_VALIDATION_FAILED');
+});
+
+it('settles an order discounted at create without resending the discount', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+    $token = $cashier->createToken('test')->plainTextToken;
+
+    $orderId = $this->withToken($token)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'fixed',
+            'discount_value' => 20,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 2],
+            ],
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    startCashierShift($cashier);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/orders/{$orderId}/pay", [
+            'method' => 'cash',
+            'amount' => 80,
+        ])
+        ->assertOk();
+
+    $paid = Order::query()->findOrFail($orderId);
+
+    expect($paid->status)->toBe('paid')
+        ->and((float) $paid->discount)->toBe(20.0)
+        ->and((float) $paid->total)->toBe(80.0);
+});
+
+it('records the discount in the order placed audit log', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+
+    $orderId = $this->withToken($cashier->createToken('test')->plainTextToken)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'percentage',
+            'discount_value' => 10,
+            'discount_reason' => 'خصم موظف',
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 2],
+            ],
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    $log = Activity::query()
+        ->where('description', 'order.placed')
+        ->where('subject_id', $orderId)
+        ->firstOrFail();
+
+    expect($log->causer_id)->toBe($cashier->id)
+        ->and($log->properties['discount_type'])->toBe('percentage')
+        ->and((float) $log->properties['discount_value'])->toBe(10.0)
+        ->and($log->properties['discount_reason'])->toBe('خصم موظف')
+        ->and((float) $log->properties['discount'])->toBe(10.0);
+});
+
+it('rejects a discount on order create without payments.discount', function (): void {
+    $this->withToken($this->token)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'discount_type' => 'fixed',
+            'discount_value' => 10,
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 1],
+            ],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.0.code', 'ORDER_VALIDATION_FAILED');
+});
+
+it('lets a cashier change or clear a discount on an open order', function (): void {
+    $cashier = User::factory()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'role' => 'cashier',
+        'is_active' => true,
+    ]);
+    $token = $cashier->createToken('test')->plainTextToken;
+
+    $orderId = $this->withToken($token)
+        ->postJson('/api/v1/orders', [
+            'branch_id' => $this->branch->id,
+            'channel' => 'dine_in',
+            'items' => [
+                ['menu_item_id' => $this->menuItem->id, 'quantity' => 2],
+            ],
+        ])
+        ->assertCreated()
+        ->json('data.id');
+
+    $discounted = $this->withToken($token)
+        ->patchJson("/api/v1/orders/{$orderId}", [
+            'discount_type' => 'fixed',
+            'discount_value' => 15,
+            'discount_reason' => 'خصم موظف',
+        ])
+        ->assertOk();
+
+    expect((float) $discounted->json('data.discount'))->toBe(15.0)
+        ->and((float) $discounted->json('data.total'))->toBe(85.0);
+
+    $cleared = $this->withToken($token)
+        ->patchJson("/api/v1/orders/{$orderId}", [
+            'discount_type' => null,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.discount_type', null);
+
+    expect((float) $cleared->json('data.discount'))->toBe(0.0)
+        ->and((float) $cleared->json('data.total'))->toBe(100.0);
 });

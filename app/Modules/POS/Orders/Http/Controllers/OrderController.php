@@ -82,6 +82,9 @@ class OrderController extends Controller
                 customerAddressId: isset($validated['customer_address_id']) ? (int) $validated['customer_address_id'] : null,
                 districtId: isset($validated['district_id']) ? (int) $validated['district_id'] : null,
                 couponCode: $validated['coupon_code'] ?? null,
+                discountType: $validated['discount_type'] ?? null,
+                discountValue: isset($validated['discount_value']) ? (float) $validated['discount_value'] : null,
+                discountReason: $validated['discount_reason'] ?? null,
             );
         } catch (InvalidArgumentException $e) {
             return ApiResponse::error($e->getMessage(), 'ORDER_VALIDATION_FAILED', 422);
